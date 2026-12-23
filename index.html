@@ -95,7 +95,7 @@
   .cecha p { margin: 0; color: var(--tekst-slaby); font-size: 1.08rem; }
   .cecha .znak { color: var(--czerwien); margin-right: 8px; }
 
-  .galeria { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .galeria { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
   .galeria figure { margin: 0; }
   .galeria img {
     width: 100%; height: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block;
@@ -195,7 +195,18 @@
     </div>
   </section>
 
-<!-- galeria (Z glebin): czeka na zdjecia od wlasciciela gry -->
+<section>
+    <h2>
+      <span data-lang="en">Glimpses</span>
+      <span data-lang="pl">Z głębin</span>
+    </h2>
+    <div class="galeria">
+      <figure>
+        <img src="img/loch.jpg" alt="The dungeon seen from above, with the Well of Souls" loading="lazy">
+        <figcaption><span data-lang="en">The dungeon around the Well of Souls</span><span data-lang="pl">Loch wokół Studni Dusz</span></figcaption>
+      </figure>
+    </div>
+  </section>
 </main>
 
 <footer>
