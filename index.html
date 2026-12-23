@@ -234,12 +234,8 @@
       document.querySelectorAll(".jezyk button").forEach(function (b) {
         b.classList.toggle("aktywny", b.getAttribute("data-ustaw") === j);
       });
-      try { localStorage.setItem("jezyk", j); } catch (e) {}
     }
-    var zapisany = null;
-    try { zapisany = localStorage.getItem("jezyk"); } catch (e) {}
-    var start = zapisany || ((navigator.language || "").toLowerCase().indexOf("pl") === 0 ? "pl" : "en");
-    ustaw(start);
+    ustaw("en");   // strona zawsze startuje po angielsku, polski po kliknieciu PL
     document.querySelectorAll(".jezyk button").forEach(function (b) {
       b.addEventListener("click", function () { ustaw(b.getAttribute("data-ustaw")); });
     });
