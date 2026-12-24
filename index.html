@@ -103,6 +103,16 @@
   }
   .galeria figcaption { font-style: italic; color: var(--tekst-slaby); font-size: 1rem; margin-top: 8px; text-align: center; }
 
+  .kontakt { text-align: center; }
+  .kontakt p { margin: 0 0 24px; font-size: 1.2rem; }
+  .kontakt .napisz {
+    display: inline-block; font-family: "Cinzel", serif; font-size: 1.05rem; letter-spacing: 0.08em;
+    color: var(--zloto-jasne); text-decoration: none; background: var(--tlo2);
+    border: 1px solid var(--zloto); border-radius: 3px; padding: 14px 34px;
+  }
+  .kontakt .napisz:hover, .kontakt .napisz:focus-visible { background: var(--czerwien); color: #fff; }
+  .kontakt .adres { margin: 18px 0 0; color: var(--tekst-slaby); }
+
   footer {
     text-align: center; color: var(--tekst-slaby); font-size: 0.95rem;
     padding: 36px 20px 50px; border-top: 1px solid var(--linia);
@@ -218,6 +228,21 @@
         <figcaption><span data-lang="en">The hatchery – food for your creatures</span><span data-lang="pl">Kurnik – pożywienie twoich istot</span></figcaption>
       </figure>
     </div>
+  </section>
+  <section class="kontakt" id="kontakt">
+    <h2>
+      <span data-lang="en">Contact</span>
+      <span data-lang="pl">Kontakt</span>
+    </h2>
+    <p>
+      <span data-lang="en">Questions about the game? Write to me.</span>
+      <span data-lang="pl">Masz pytanie o grę? Napisz do mnie.</span>
+    </p>
+    <a class="napisz" href="mailto:wellofsouls.game@gmail.com?subject=Well%20of%20Souls">
+      <span data-lang="en">Send an e-mail</span>
+      <span data-lang="pl">Wyślij maila</span>
+    </a>
+    <p class="adres">wellofsouls.game@gmail.com</p>
   </section>
 </main>
 
