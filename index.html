@@ -137,12 +137,12 @@
 
 <header class="start">
   <h1>Well of Souls</h1>
-  <p class="podtytul">
+  <p class="podtytul" data-t="podtytul">
     <span data-lang="en">Where evil makes its way to the surface.</span>
     <span data-lang="pl">Stąd zło zmierza ku powierzchni.</span>
   </p>
   <div class="ozdoba"></div>
-  <span class="status">
+  <span class="status" data-t="status">
     <span data-lang="en">IN DEVELOPMENT</span>
     <span data-lang="pl">GRA W PRODUKCJI</span>
   </span>
@@ -150,10 +150,11 @@
 
 <main>
   <section>
-    <h2>
+    <h2 data-t="wstep_tytul">
       <span data-lang="en">The Well</span>
       <span data-lang="pl">Studnia Dusz</span>
     </h2>
+    <div data-t="wstep">
     <p class="wstep" data-lang="en">
       Deep beneath the earth lies the Well of Souls – from here, evil makes its way to the surface, toward the light.
       Dig tunnels, mine gold, build chambers and gather an army of dark creatures.
@@ -164,10 +165,11 @@
       Kop tunele, wydobywaj złoto, buduj komnaty i zbierz armię mrocznych istot.
       A potem broń się: krasnoludy kopią w twoją stronę i nie zapukają przed wejściem.
     </p>
+    </div>
   </section>
 
   <section>
-    <h2>
+    <h2 data-t="loch_tytul">
       <span data-lang="en">Your Dungeon</span>
       <span data-lang="pl">Twój loch</span>
     </h2>
@@ -206,7 +208,7 @@
   </section>
 
 <section>
-    <h2>
+    <h2 data-t="galeria_tytul">
       <span data-lang="en">Glimpses</span>
       <span data-lang="pl">Z głębin</span>
     </h2>
@@ -230,15 +232,15 @@
     </div>
   </section>
   <section class="kontakt" id="kontakt">
-    <h2>
+    <h2 data-t="kontakt_tytul">
       <span data-lang="en">Contact</span>
       <span data-lang="pl">Kontakt</span>
     </h2>
-    <p>
+    <p data-t="kontakt_tekst">
       <span data-lang="en">Questions about the game? Write to me.</span>
       <span data-lang="pl">Masz pytanie o grę? Napisz do mnie.</span>
     </p>
-    <a class="napisz" href="mailto:wellofsouls.game@gmail.com?subject=Well%20of%20Souls">
+    <a class="napisz" data-t="kontakt_guzik" href="mailto:wellofsouls.game@gmail.com?subject=Well%20of%20Souls">
       <span data-lang="en">Send an e-mail</span>
       <span data-lang="pl">Wyślij maila</span>
     </a>
@@ -265,6 +267,10 @@
       b.addEventListener("click", function () { ustaw(b.getAttribute("data-ustaw")); });
     });
   })();
+
+  if (window.parent !== window) {   // podglad w panelu
+    var s = document.createElement("script"); s.src = "panel/tresc.js"; document.body.appendChild(s);
+  }
 </script>
 </body>
 </html>

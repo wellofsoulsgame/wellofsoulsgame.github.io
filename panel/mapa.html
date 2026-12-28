@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Mapa myśli – panel Well of Souls</title>
+<style>
+  :root {
+    --tlo: #f8fafc; --kropka: rgba(156,163,175,.28); --pasek: rgba(255,255,255,.92); --karta: #fff;
+    --brzeg: #e2e8f0; --tekst: #1e293b; --opis: #475569; --cichy: #64748b; --guzik: #e2e8f0; --guzik2: #cbd5e1;
+    --naglowek: rgba(14,165,233,.06); --linia: #0284c7;
+  }
+  .ciemny {
+    --tlo: #020617; --kropka: rgba(255,255,255,.12); --pasek: rgba(30,41,59,.92); --karta: #1e293b;
+    --brzeg: #334155; --tekst: #f1f5f9; --opis: #cbd5e1; --cichy: #94a3b8; --guzik: #334155; --guzik2: #475569;
+    --naglowek: rgba(14,165,233,.1); --linia: #38bdf8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { position: fixed; inset: 0; overflow: hidden; font-family: system-ui, "Segoe UI", sans-serif; color: var(--tekst);
+         background: var(--tlo); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { border: 0; background: none; padding: 0; cursor: pointer; }
+  button:disabled { opacity: .35; cursor: default; }
+  svg.ik { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
+  :focus-visible { outline: 2px solid #0ea5e9; outline-offset: 2px; }
+
+  .pasek { position: absolute; z-index: 20; display: flex; align-items: center; gap: 8px; background: var(--pasek);
+           border: 1px solid var(--brzeg); border-radius: 16px; box-shadow: 0 8px 20px rgba(15,23,42,.12); }
+  #gora { top: 16px; left: 16px; right: 16px; padding: 12px; flex-wrap: wrap; justify-content: space-between; }
+  #dol { right: 16px; bottom: 16px; padding: 8px; }
+  .grupa { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .znak { background: #0ea5e9; color: #fff; border-radius: 12px; padding: 8px; }
+  .znak svg.ik { width: 24px; height: 24px; }
+  h1 { font-size: 18px; line-height: 1.2; margin: 0; }
+  .pod { font-size: 12px; color: var(--cichy); margin: 0; }
+  #stan.zle { color: #dc2626; font-weight: 700; }
+  .guzik { display: flex; align-items: center; gap: 8px; min-width: 36px; min-height: 36px; justify-content: center; padding: 8px 10px;
+           background: var(--guzik); border-radius: 12px; font-size: 14px; font-weight: 500; cursor: pointer; }
+  a.guzik { color: inherit; text-decoration: none; }
+  .guzik:hover:not(:disabled) { background: var(--guzik2); }
+  .guzik.glowny, .guzik.wlaczony { background: #0284c7; color: #fff; }
+  .guzik.glowny:hover, .guzik.wlaczony:hover { background: #0ea5e9; }
+  .guzik.grozny { background: rgba(239,68,68,.12); color: #ef4444; }
+  .kreska { width: 1px; height: 24px; background: var(--guzik2); }
+  #procent { width: 46px; text-align: center; font-size: 12px; font-weight: 600; }
+
+  #plansza { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab;
+             background: radial-gradient(circle, var(--kropka) 1px, transparent 1px) 0 0 / 30px 30px; }
+  .ciagnie #plansza, .ciagnie #plansza * { cursor: grabbing !important; -webkit-user-select: none !important; user-select: none !important; }
+  #swiat { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+  #linie { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; }
+  #linie .widoczna { fill: none; stroke: var(--linia); stroke-width: 2.5; pointer-events: none; }
+  #linie .lapka { fill: none; stroke: transparent; stroke-width: 18; pointer-events: stroke; cursor: pointer; }
+  #linie g:hover .widoczna, #linie g.wybrana .widoczna { stroke: #ef4444; }
+  #drut { fill: none; stroke: #38bdf8; stroke-width: 3; stroke-dasharray: 6 6; pointer-events: none; }
+  #usun-linie { position: absolute; z-index: 5; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: #ef4444; color: #fff;
+                display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+  [hidden] { display: none !important; }
+
+  .chmurka { position: absolute; left: 0; top: 0; width: 280px; background: var(--karta); border: 2px solid var(--kolor); border-radius: 16px;
+             box-shadow: 0 4px 10px rgba(15,23,42,.12); touch-action: none; }
+  .chmurka.zrodlo { box-shadow: 0 0 0 4px #38bdf8; }
+  .k-sky { --kolor: #0ea5e9; } .k-emerald { --kolor: #10b981; } .k-purple { --kolor: #a855f7; } .k-amber { --kolor: #f59e0b; } .k-rose { --kolor: #f43f5e; }
+  .gorka { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--brzeg); background: var(--naglowek); border-radius: 14px 14px 0 0; }
+  .nazwa, .opis { width: 100%; background: transparent; border: 0; outline: 0; padding: 2px 0; border-radius: 4px; }
+  .nazwa { font-size: 14px; font-weight: 700; text-overflow: ellipsis; }
+  .opis { display: block; font-size: 13px; line-height: 1.4; color: var(--opis); resize: none; overflow: hidden; min-height: 40px; }
+  .nazwa:focus, .opis:focus { box-shadow: 0 0 0 2px rgba(14,165,233,.45); }
+  .srodek { padding: 10px 12px 8px; display: flex; flex-direction: column; gap: 8px; }
+  .paleta { position: relative; display: flex; }
+  .kropka { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; }
+  .kropka::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--kolor); }
+  .kolorki { position: absolute; right: -6px; top: 26px; z-index: 6; display: none; gap: 2px; padding: 4px; background: var(--karta);
+             border: 1px solid var(--brzeg); border-radius: 12px; box-shadow: 0 8px 20px rgba(0,0,0,.2); }
+  .paleta.otwarta .kolorki { display: flex; }
+  .usun { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; color: var(--cichy); border-radius: 6px; flex: none; }
+  .usun:hover { color: #ef4444; }
+  .zdjecia { display: grid; gap: 6px; }
+  .zdjecia:empty { display: none; }
+  .zdjecia.wiele { grid-template-columns: 1fr 1fr; }
+  .foto { position: relative; }
+  .foto img { display: block; width: 100%; max-height: 320px; object-fit: contain; border-radius: 8px; border: 1px solid var(--brzeg); background: var(--tlo); cursor: zoom-in; }
+  .foto .brak { font-size: 12px; color: #dc2626; padding: 12px; border: 1px dashed currentColor; border-radius: 8px; }
+  .foto button { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%; background: #ef4444; color: #fff; display: flex; align-items: center; justify-content: center; opacity: 0; }
+  .foto:hover button, .foto button:focus-visible { opacity: 1; }
+  .dodaj-foto { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; font-size: 12px; color: var(--cichy); padding: 5px 6px; border-radius: 6px; cursor: pointer; }
+  .dodaj-foto:hover { background: var(--guzik); }
+  .uchwyt { position: absolute; bottom: -14px; left: 50%; margin-left: -14px; width: 28px; height: 28px; border-radius: 50%; background: #0ea5e9; color: #fff;
+            display: flex; align-items: center; justify-content: center; cursor: crosshair; opacity: 0; box-shadow: 0 2px 6px rgba(0,0,0,.25); touch-action: none; }
+  .chmurka:hover .uchwyt { opacity: 1; }
+  @media (hover: none) { .uchwyt, .foto button { opacity: 1; } }
+
+  #podglad { position: fixed; inset: 0; z-index: 50; background: rgba(2,6,23,.88); display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
+  #podglad img { max-width: 96vw; max-height: 94vh; object-fit: contain; }
+  #dymek { position: absolute; z-index: 40; left: 50%; bottom: 84px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 32px);
+           background: #0f172a; color: #f8fafc; border: 1px solid #334155; border-radius: 12px; padding: 10px 14px; font-size: 14px; box-shadow: 0 8px 20px rgba(0,0,0,.3); }
+  #dymek button { color: #38bdf8; font-weight: 700; padding: 4px; }
+
+  @media (max-width: 760px) {
+    #gora { top: 8px; left: 8px; right: 8px; padding: 8px; gap: 6px; }
+    #gora .grupa { gap: 5px; }
+    #gora .kreska, .znak, .guzik .napis { display: none; }
+    .guzik { min-width: 38px; min-height: 38px; }
+    h1 { font-size: 15px; }
+    #dol { right: 8px; bottom: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<header id="gora" class="pasek">
+  <div class="grupa">
+    <div class="znak" data-ik="siec"></div>
+    <div>
+      <h1>Mapa Myśli</h1>
+      <p class="pod">Well of Souls · <span id="stan" role="status">Wczytuję…</span></p>
+    </div>
+  </div>
+  <div class="grupa">
+    <a class="guzik" href="index.html" title="Zmień stronę gry" data-ik="strona"><span class="napis">Strona gry</span></a>
+    <button id="dodaj" class="guzik glowny" title="Dodaj chmurkę (albo podwójne kliknięcie na planszy)" data-ik="dodaj"><span class="napis">Dodaj chmurkę</span></button>
+    <button id="polacz" class="guzik" title="Połącz dwie chmurki (Escape wyłącza)" data-ik="strzalka"><span class="napis">Połącz</span></button>
+    <div class="kreska"></div>
+    <button id="cofnij" class="guzik" title="Cofnij (Ctrl+Z)" aria-label="Cofnij" data-ik="cofnij" disabled></button>
+    <button id="ponow" class="guzik" title="Ponów (Ctrl+Y)" aria-label="Ponów" data-ik="ponow" disabled></button>
+    <div class="kreska"></div>
+    <button id="eksport" class="guzik" title="Zapisz mapę do pliku" aria-label="Zapisz mapę do pliku" data-ik="wdol"></button>
+    <button id="import" class="guzik" title="Wczytaj mapę z pliku" aria-label="Wczytaj mapę z pliku" data-ik="wgore"></button>
+    <input id="plik" type="file" accept=".json,application/json" hidden>
+    <button id="wyczysc" class="guzik grozny" title="Usuń wszystko z planszy" aria-label="Usuń wszystko z planszy" data-ik="kosz"></button>
+    <button id="motyw" class="guzik" title="Jasny / ciemny" aria-label="Jasny lub ciemny wygląd" data-ik="ksiezyc"></button>
+    <button id="konto" class="guzik" title="Zaloguj" aria-label="Zaloguj" data-ik="konto"></button>
+  </div>
+</header>
+
+<main id="plansza">
+  <div id="swiat">
+    <svg id="linie" aria-hidden="true">
+      <defs><marker id="grot" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+        <path d="M0 0 L10 5 L0 10 z" fill="#0ea5e9"/></marker></defs>
+      <g id="grupa-linii"></g>
+      <path id="drut" hidden></path>
+    </svg>
+    <div id="chmurki"></div>
+    <button id="usun-linie" title="Usuń połączenie" aria-label="Usuń połączenie" data-ik="x" hidden></button>
+  </div>
+</main>
+
+<div id="dol" class="pasek">
+  <button id="mniej" class="guzik" title="Pomniejsz" aria-label="Pomniejsz" data-ik="minus"></button>
+  <span id="procent">100%</span>
+  <button id="wiecej" class="guzik" title="Powiększ" aria-label="Powiększ" data-ik="plus"></button>
+  <button id="reset" class="guzik" title="Wróć do chmurek (100%)" aria-label="Wróć do chmurek" data-ik="reset"></button>
+</div>
+
+<div id="dymek" role="status" hidden><span></span><button>Cofnij</button></div>
+<div id="podglad" hidden><img alt="Powiększone zdjęcie"></div>
+
+<script src="github.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const IKONY = {
+  siec: '<rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3M12 12V8"/>',
+  strona: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>',
+  dodaj: '<circle cx="12" cy="12" r="10"/><path d="M8 12h8M12 8v8"/>',
+  strzalka: '<path d="M7 7h10v10M7 17 17 7"/>',
+  cofnij: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  ponow: '<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>',
+  wdol: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+  wgore: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
+  kosz: '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/>',
+  ksiezyc: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>',
+  slonce: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M5 5l1.4 1.4M17.6 17.6 19 19M2 12h2M20 12h2M5 19l1.4-1.4M17.6 6.4 19 5"/>',
+  konto: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  minus: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3M8 11h6"/>',
+  plus: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/>',
+  reset: '<path d="M3 12a9 9 0 1 0 9-9 9.7 9.7 0 0 0-6.7 2.7L3 8"/><path d="M3 3v5h5"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  krzyz: '<path d="M5 12h14M12 5v14"/>',
+  zdjecie: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3-3L6 21"/>'
+};
+const ik = n => `<svg class="ik" viewBox="0 0 24 24" aria-hidden="true">${IKONY[n]}</svg>`;
+document.querySelectorAll('[data-ik]').forEach(e => e.insertAdjacentHTML('afterbegin', ik(e.dataset.ik)));
+
+const KOLORY = ['sky', 'emerald', 'purple', 'amber', 'rose'];
+const NAZWY_KOLOROW = ['niebieski', 'zielony', 'fioletowy', 'żółty', 'czerwony'];
+const ZOOM_MIN = 0.2, ZOOM_MAX = 3, PROG_RUCHU = 5;
+const plansza = $('plansza'), swiat = $('swiat'), chmurki = $('chmurki'), grupaLinii = $('grupa-linii'), drut = $('drut');
+
+let mapa = { nodes: [], connections: [] };   // zdjecia w chmurce = numery, same obrazy w "foto"
+const foto = new Map();
+const widok = { x: 0, y: 0, zoom: 1 };
+const karty = new Map(), rozmiary = new Map(), linie = new Map();
+const nowyId = p => p + '_' + (crypto.randomUUID ? crypto.randomUUID().slice(0, 13) : Math.random().toString(36).slice(2, 12));
+const chmurka = id => mapa.nodes.find(n => n.id === id);
+const pamiec = {   // drobne ustawienia tego urzadzenia
+  daj(k) { try { return JSON.parse(localStorage.getItem('wos_' + k)); } catch { return null; } },
+  zapisz(k, v) { try { localStorage.setItem('wos_' + k, JSON.stringify(v)); } catch {} }
+};
+
+/* ---------- zapis ---------- */
+let baza = null, zegarZapisu = null;
+const kanal = 'BroadcastChannel' in window ? new BroadcastChannel('wos_mapa') : null;
+function stan(t, zle) { $('stan').textContent = t; $('stan').classList.toggle('zle', !!zle); }
+function otworzBaze() {
+  return new Promise((ok, zle) => {
+    const r = indexedDB.open('wellofsouls_panel', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('mapa'); r.result.createObjectStore('zdjecia'); };
+    r.onsuccess = () => ok(r.result); r.onerror = () => zle(r.error);
+  });
+}
+const uzyteZdjecia = () => new Set(mapa.nodes.flatMap(n => n.images));
+function zapisz() {
+  if (!baza) return;
+  sync.brudne = true; nrZmiany++; zaplanujWysylke();
+  stan('Zapisuję…'); clearTimeout(zegarZapisu); zegarZapisu = setTimeout(zapiszTeraz, 300);
+}
+function zapiszTeraz() {
+  clearTimeout(zegarZapisu); zegarZapisu = null;
+  if (!baza) return;
+  try {
+    const tx = baza.transaction(['mapa', 'zdjecia'], 'readwrite');
+    tx.objectStore('mapa').put({ nodes: mapa.nodes, connections: mapa.connections }, 'moja'); tx.objectStore('mapa').put(sync, 'sync');
+    const z = tx.objectStore('zdjecia');
+    for (const id of uzyteZdjecia()) {
+      const r = z.getKey(id);
+      r.onsuccess = () => { if (r.result === undefined && foto.has(id)) z.put(foto.get(id), id); };
+    }
+    tx.oncomplete = () => { if (!zegarZapisu) napisStanu(); kanal?.postMessage('zmiana'); };
+    tx.onabort = tx.onerror = () => stan('NIE ZAPISANO – zapisz mapę do pliku', true);
+  } catch { stan('NIE ZAPISANO – zapisz mapę do pliku', true); }
+}
+function wczytajZBazy() {
+  return new Promise((ok, zle) => {
+    const tx = baza.transaction(['mapa', 'zdjecia']);
+    const m = tx.objectStore('mapa').get('moja'), s = tx.objectStore('mapa').get('sync'), k = tx.objectStore('zdjecia').getAllKeys(), w = tx.objectStore('zdjecia').getAll();
+    tx.oncomplete = () => { k.result.forEach((id, i) => foto.set(id, w.result[i])); if (s.result) sync = s.result; ok(m.result || null); };
+    tx.onerror = () => zle(tx.error);
+  });
+}
+function sprzatnijZdjecia() {   // zdjecia, ktorych nie ma juz w zadnej chmurce
+  const uzyte = uzyteZdjecia(), zbedne = [...foto.keys()].filter(id => !uzyte.has(id));
+  if (!zbedne.length) return;
+  const z = baza.transaction('zdjecia', 'readwrite').objectStore('zdjecia');
+  zbedne.forEach(id => { z.delete(id); foto.delete(id); });
+}
+addEventListener('pagehide', () => { if (zegarZapisu) zapiszTeraz(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && zegarZapisu) zapiszTeraz(); });
+if (kanal) kanal.onmessage = async () => {   // ta sama mapa w drugiej karcie przegladarki
+  if (zegarZapisu || gest || !baza) return;
+  const m = await wczytajZBazy();
+  if (m && !zegarZapisu && !gest) { mapa = m; histC.length = histP.length = 0; przedTekstem = przedTekstem === null ? null : migawka(); rysuj(); }
+};
+
+/* ---------- mapa na GitHubie ---------- */
+// sha = wersja mapy, ktora ostatnio widzielismy na GitHubie; brudne = sa tu zmiany jeszcze niewyslane; zdjecia = co juz tam lezy
+let sync = { sha: null, brudne: false, zdjecia: {} };
+let nrZmiany = 0, zegarGit = null, gitTrwa = false, ostatniaWysylka = 0, bladGit = '';
+const PLIK_MAPY = 'mapa.json';
+function napisStanu() {
+  if (!GitHub.klucz()) stan('Zapisano na tym urządzeniu');
+  else if (bladGit) stan(bladGit, true);
+  else stan(sync.brudne ? 'Zapisano tutaj, wysyłam na GitHuba…' : sync.sha ? 'Zapisano na GitHubie' : 'Połączono z GitHubem');
+}
+function zaplanujWysylke(ms) {   // 5 s po ostatniej zmianie, nie czesciej niz co 20 s
+  if (!GitHub.klucz()) return;
+  clearTimeout(zegarGit); zegarGit = setTimeout(synchronizuj, ms ?? Math.max(5000, ostatniaWysylka + 20000 - Date.now()));
+}
+async function wyslijZdjecia() {
+  for (const id of uzyteZdjecia()) {
+    if (sync.zdjecia[id] || !foto.has(id)) continue;
+    const [, rodzaj, b64] = /^data:image\/([\w+.-]+);base64,(.*)$/s.exec(foto.get(id)), p = `zdjecia/${id}.${rodzaj === 'jpeg' ? 'jpg' : rodzaj}`;
+    try { await GitHub.zapisz(GitHub.PRYWATNE, p, b64, null, 'Zdjęcie do mapy myśli'); } catch (b) { if (b.status !== 422) throw b; }   // 422 = juz tam jest
+    sync.zdjecia[id] = p;
+  }
+}
+function plikMapy() {
+  const u = uzyteZdjecia();
+  return GitHub.doB64(JSON.stringify({ nodes: mapa.nodes, connections: mapa.connections, zdjecia: Object.fromEntries(Object.entries(sync.zdjecia).filter(([id]) => u.has(id))) }, null, 1));
+}
+async function przyjmij(z) {   // mapa zmieniona na innym urzadzeniu
+  const d = JSON.parse(GitHub.zB64(z.b64)), nr = nrZmiany;
+  if (!Array.isArray(d.nodes) || !Array.isArray(d.connections)) throw new Error('plik mapy na GitHubie jest uszkodzony');
+  for (const [id, p] of Object.entries(d.zdjecia || {})) {
+    if (foto.has(id)) continue;
+    const o = await GitHub.czytaj(GitHub.PRYWATNE, p);
+    if (o) foto.set(id, `data:image/${p.split('.').pop().replace('jpg', 'jpeg')};base64,${o.b64}`);
+  }
+  if (nr !== nrZmiany || gest) return zaplanujWysylke(1000);   // w miedzyczasie cos tu zmieniono
+  const pusty = !sync.sha;
+  mapa = { nodes: d.nodes, connections: d.connections }; sync = { sha: z.sha, brudne: false, zdjecia: d.zdjecia || {} };
+  histC.length = histP.length = 0; if (przedTekstem !== null) przedTekstem = migawka();
+  rysuj(); if (pusty) doChmurek(true); zapiszTeraz();
+}
+async function synchronizuj() {
+  clearTimeout(zegarGit); zegarGit = null;
+  if (!GitHub.klucz() || !baza || gitTrwa) return;
+  gitTrwa = true; let ponow = 0;
+  try {
+    const z = await GitHub.czytaj(GitHub.PRYWATNE, PLIK_MAPY);
+    if (z && z.sha !== sync.sha) {
+      if (sync.brudne) {   // zmiany i tu, i tam: nic nie ginie, tutejsza wersja idzie do folderu "kopie"
+        await wyslijZdjecia();
+        await GitHub.zapisz(GitHub.PRYWATNE, `kopie/mapa_${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.json`, plikMapy(), null, 'Kopia mapy przed wczytaniem nowszej');
+        sync.brudne = false; dymek('Mapa była zmieniona też na innym urządzeniu. Wczytałem tamtą, a tutejszą zapisałem na GitHubie w folderze „kopie”.');
+      }
+      await przyjmij(z);
+    } else if (sync.brudne) {
+      const nr = nrZmiany; await wyslijZdjecia();
+      sync.sha = await GitHub.zapisz(GitHub.PRYWATNE, PLIK_MAPY, plikMapy(), sync.sha, 'Mapa myśli');
+      if (nr === nrZmiany) sync.brudne = false;
+      ostatniaWysylka = Date.now(); zapiszTeraz();
+    }
+    bladGit = '';
+  } catch (b) {
+    bladGit = GitHub.opisBledu(b); ponow = b.status === 409 ? 1500 : 30000;
+    if (b.status === 401) { ponow = 0; GitHub.zapomnij(); zaloguj(bladGit); }
+  }
+  gitTrwa = false; napisStanu(); ustawKonto();
+  if (ponow) zaplanujWysylke(ponow); else if (sync.brudne && !zegarGit) zaplanujWysylke();
+}
+async function zaloguj(powod) { if (await GitHub.logowanie(powod)) { bladGit = ''; ustawKonto(); await synchronizuj(); } else napisStanu(); }
+function ustawKonto() { const t = GitHub.klucz() ? 'Wyloguj z tego urządzenia' : 'Zaloguj'; $('konto').title = t; $('konto').setAttribute('aria-label', t); }
+$('konto').onclick = async () => {
+  if (!GitHub.klucz()) return zaloguj();
+  if (sync.brudne) await synchronizuj();
+  if (!confirm(sync.brudne ? 'Ostatnie zmiany NIE zostały wysłane na GitHuba i przepadną. Wylogować mimo to?' : 'Wylogować z tego urządzenia? Mapa zostaje na GitHubie.')) return;
+  sync.brudne = false; baza?.close(); baza = null; GitHub.wyloguj();
+};
+addEventListener('online', () => synchronizuj());
+document.addEventListener('visibilitychange', () => { if (!document.hidden || sync.brudne) synchronizuj(); });
+addEventListener('beforeunload', e => { if (sync.brudne && GitHub.klucz() && navigator.onLine) e.preventDefault(); });
+
+/* ---------- cofanie ---------- */
+const histC = [], histP = [];
+let przedTekstem = null;
+const migawka = () => JSON.stringify(mapa);
+function zapamietaj(przed) { histC.push(przed); if (histC.length > 200) histC.shift(); histP.length = 0; }
+function zatwierdzTekst() {
+  if (przedTekstem === null) return;
+  const teraz = migawka();
+  if (teraz !== przedTekstem) { zapamietaj(przedTekstem); przedTekstem = teraz; guzikiCofania(); }
+}
+function zmien(fn) {
+  zatwierdzTekst();
+  const przed = migawka(); fn(); const po = migawka();
+  if (po === przed) return;
+  zapamietaj(przed); if (przedTekstem !== null) przedTekstem = po;
+  rysuj(); zapisz();
+}
+function cofaj(skad, dokad) {
+  zatwierdzTekst();
+  if (!skad.length) return;
+  dokad.push(migawka()); mapa = JSON.parse(skad.pop());
+  if (przedTekstem !== null) przedTekstem = migawka();
+  ukryjDymek(); rysuj(); zapisz();
+}
+function guzikiCofania() { $('cofnij').disabled = !histC.length; $('ponow').disabled = !histP.length; }
+
+let zegarDymka;
+function dymek(t, zCofnij) {
+  const d = $('dymek'); d.firstElementChild.textContent = t; d.lastElementChild.hidden = !zCofnij; d.hidden = false;
+  clearTimeout(zegarDymka); zegarDymka = setTimeout(ukryjDymek, 6000);
+}
+function ukryjDymek() { $('dymek').hidden = true; }
+
+/* ---------- rysowanie ---------- */
+const obserwator = new ResizeObserver(wpisy => {
+  for (const w of wpisy) { const id = w.target.dataset.id; if (karty.has(id)) { rozmiary.set(id, { w: w.target.offsetWidth, h: w.target.offsetHeight }); } }
+  linieWszystkie();
+});
+function zrob(tag, klasa, html) { const e = document.createElement(tag); if (klasa) e.className = klasa; if (html) e.innerHTML = html; return e; }
+function nowaKarta(n) {
+  const e = zrob('div', 'chmurka', `
+    <div class="gorka"><input class="nazwa" type="text" placeholder="Nazwa chmurki..." aria-label="Nazwa chmurki">
+      <div class="paleta"><button class="kropka" data-co="paleta" title="Kolor" aria-label="Zmień kolor"></button>
+        <div class="kolorki">${KOLORY.map((k, i) => `<button class="kropka k-${k}" data-co="kolor" data-kolor="${k}" title="${NAZWY_KOLOROW[i]}" aria-label="Kolor ${NAZWY_KOLOROW[i]}"></button>`).join('')}</div></div>
+      <button class="usun" data-co="usun" title="Usuń chmurkę" aria-label="Usuń chmurkę">${ik('x')}</button></div>
+    <div class="srodek"><textarea class="opis" rows="2" placeholder="Opis..." aria-label="Opis"></textarea><div class="zdjecia"></div>
+      <label class="dodaj-foto" title="Dodaj zdjęcia">${ik('zdjecie')}<span>Zdjęcie</span><input type="file" accept="image/*" multiple hidden></label></div>
+    <div class="uchwyt" title="Przeciągnij, aby połączyć">${ik('krzyz')}</div>`);
+  e.dataset.id = n.id;
+  karty.set(n.id, e); chmurki.append(e); obserwator.observe(e);
+  return e;
+}
+const ustawMiejsce = n => { karty.get(n.id).style.transform = `translate(${n.x}px, ${n.y}px)`; };
+function wysokoscOpisu(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
+function rysuj() {
+  const sa = new Set(mapa.nodes.map(n => n.id));
+  for (const [id, e] of karty) if (!sa.has(id)) { obserwator.unobserve(e); e.remove(); karty.delete(id); rozmiary.delete(id); }
+  for (const n of mapa.nodes) {
+    const e = karty.get(n.id) || nowaKarta(n), nazwa = e.querySelector('.nazwa'), opis = e.querySelector('.opis');
+    ustawMiejsce(n);
+    KOLORY.forEach(k => e.classList.toggle('k-' + k, k === n.color));
+    e.classList.toggle('zrodlo', laczenie.zrodlo === n.id);
+    if (nazwa.value !== n.title) nazwa.value = n.title;
+    if (opis.value !== n.description || !opis.style.height) { opis.value = n.description; wysokoscOpisu(opis); }
+    const klucz = n.images.join(), z = e.querySelector('.zdjecia');
+    if (z.dataset.klucz !== klucz) {
+      z.dataset.klucz = klucz; z.replaceChildren(); z.classList.toggle('wiele', n.images.length > 1);
+      n.images.forEach(id => {
+        const f = zrob('div', 'foto');
+        if (foto.has(id)) { const o = zrob('img'); o.src = foto.get(id); o.alt = 'Zdjęcie'; o.draggable = false; o.dataset.co = 'powieksz'; f.append(o); }
+        else f.append(Object.assign(zrob('div', 'brak'), { textContent: 'Brak zdjęcia' }));
+        const u = zrob('button', '', ik('x')); u.dataset.co = 'usun-foto'; u.dataset.foto = id; u.title = 'Usuń zdjęcie'; u.setAttribute('aria-label', 'Usuń zdjęcie');
+        f.append(u); z.append(f);
+      });
+    }
+  }
+  for (const n of mapa.nodes) { const e = karty.get(n.id); rozmiary.set(n.id, { w: e.offsetWidth, h: e.offsetHeight }); }
+  linieWszystkie(); guzikiCofania();
+}
+const prostokat = id => { const n = chmurka(id), r = rozmiary.get(id); return n && r ? { x: n.x, y: n.y, w: r.w, h: r.h } : null; };
+function trasa(a, b) {   // od brzegu do brzegu, grot konczy sie na brzegu chmurki
+  const ax = a.x + a.w / 2, ay = a.y + a.h / 2, bx = b.x + b.w / 2, by = b.y + b.h / 2, dx = bx - ax, dy = by - ay;
+  const poziomo = Math.abs(dx) - (a.w + b.w) / 2 >= Math.abs(dy) - (a.h + b.h) / 2, s = Math.sign(poziomo ? dx : dy) || 1;
+  const p = poziomo ? [ax + s * a.w / 2, ay] : [ax, ay + s * a.h / 2], q = poziomo ? [bx - s * b.w / 2, by] : [bx, by - s * b.h / 2];
+  const os = poziomo ? 0 : 1, luz = (q[os] - p[os]) * s;
+  if (luz > 16) q[os] -= s * 12;
+  const z = Math.max(luz / 2, 0) * s, c1 = [...p], c2 = [...q]; c1[os] += z; c2[os] -= z;
+  return { d: `M${p} C${c1} ${c2} ${q}`, mx: (p[0] + 3 * c1[0] + 3 * c2[0] + q[0]) / 8, my: (p[1] + 3 * c1[1] + 3 * c2[1] + q[1]) / 8 };
+}
+const SVG = t => document.createElementNS('http://www.w3.org/2000/svg', t);
+function ustawLinie(c) {
+  const a = prostokat(c.from), b = prostokat(c.to), l = linie.get(c.id);
+  if (!a || !b || !l) return;
+  const t = trasa(a, b);
+  l.widoczna.setAttribute('d', t.d); l.lapka.setAttribute('d', t.d); l.mx = t.mx; l.my = t.my;
+  if (wybranaLinia === c.id) { $('usun-linie').style.left = t.mx + 'px'; $('usun-linie').style.top = t.my + 'px'; }
+}
+let wybranaLinia = null;
+function linieWszystkie() {
+  const sa = new Set(mapa.connections.map(c => c.id));
+  for (const [id, l] of linie) if (!sa.has(id)) { l.g.remove(); linie.delete(id); if (wybranaLinia === id) wybierzLinie(null); }
+  for (const c of mapa.connections) {
+    if (!linie.has(c.id)) {
+      const g = SVG('g'), widoczna = SVG('path'), lapka = SVG('path');
+      widoczna.setAttribute('class', 'widoczna'); widoczna.setAttribute('marker-end', 'url(#grot)');
+      lapka.setAttribute('class', 'lapka'); lapka.dataset.linia = c.id;
+      g.append(widoczna, lapka); grupaLinii.append(g); linie.set(c.id, { g, widoczna, lapka });
+    }
+    ustawLinie(c);
+  }
+}
+function wybierzLinie(id) {
+  linie.get(wybranaLinia)?.g.classList.remove('wybrana'); wybranaLinia = id;
+  const l = linie.get(id), u = $('usun-linie'); u.hidden = !l;
+  if (l) { l.g.classList.add('wybrana'); u.style.left = l.mx + 'px'; u.style.top = l.my + 'px'; }
+}
+function usunLinie(id) { zmien(() => { mapa.connections = mapa.connections.filter(c => c.id !== id); }); dymek('Usunięto połączenie.', true); }
+
+/* ---------- widok ---------- */
+let zegarWidoku;
+function ustawWidok() {
+  swiat.style.transform = `translate(${widok.x}px, ${widok.y}px) scale(${widok.zoom})`;
+  plansza.style.backgroundPosition = `${widok.x}px ${widok.y}px`;
+  $('procent').textContent = Math.round(widok.zoom * 100) + '%';
+  $('mniej').disabled = widok.zoom <= ZOOM_MIN + 1e-6; $('wiecej').disabled = widok.zoom >= ZOOM_MAX - 1e-6;
+  clearTimeout(zegarWidoku); zegarWidoku = setTimeout(() => pamiec.zapisz('widok', widok), 300);
+}
+function powieksz(razy, px, py) {
+  const z = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, widok.zoom * razy)), k = z / widok.zoom;
+  widok.x = px - (px - widok.x) * k; widok.y = py - (py - widok.y) * k; widok.zoom = z; ustawWidok();
+}
+const naMape = (x, y) => ({ x: (x - widok.x) / widok.zoom, y: (y - widok.y) / widok.zoom });
+function doChmurek(calosc) {   // calosc = pomniejsz tak, zeby bylo widac wszystkie chmurki
+  const r = mapa.nodes.map(n => prostokat(n.id)).filter(Boolean);
+  const x1 = Math.min(...r.map(p => p.x)), x2 = Math.max(...r.map(p => p.x + p.w)), y1 = Math.min(...r.map(p => p.y)), y2 = Math.max(...r.map(p => p.y + p.h));
+  const gora = $('gora').offsetHeight + 24, wys = innerHeight - gora - 80;
+  widok.zoom = calosc && r.length ? Math.max(ZOOM_MIN, Math.min(1, (innerWidth - 32) / (x2 - x1), wys / (y2 - y1))) : 1;
+  widok.x = r.length ? innerWidth / 2 - (x1 + x2) / 2 * widok.zoom : 0; widok.y = r.length ? gora + wys / 2 - (y1 + y2) / 2 * widok.zoom : 0;
+  ustawWidok();
+}
+$('mniej').onclick = () => powieksz(1 / 1.2, innerWidth / 2, innerHeight / 2);
+$('wiecej').onclick = () => powieksz(1.2, innerWidth / 2, innerHeight / 2);
+$('reset').onclick = () => doChmurek();
+plansza.addEventListener('wheel', e => {
+  e.preventDefault();
+  powieksz(Math.exp(-Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY) / 100, 1) * 0.12), e.clientX, e.clientY);
+}, { passive: false });
+
+/* ---------- chmurki ---------- */
+function dodajChmurke(x, y) {
+  const n = { id: nowyId('node'), title: 'Nowa Chmurka', description: '', color: 'sky', x: Math.round(x), y: Math.round(y), images: [] };
+  zmien(() => mapa.nodes.push(n));
+  const p = karty.get(n.id).querySelector('.nazwa'); p.focus({ preventScroll: true }); p.select();
+}
+function wolneMiejsce(x, y) {   // najblizsze miejsce, gdzie nowa chmurka nie lezy na innej
+  const W = 280, H = 150, L = 24;
+  const zajete = (a, b) => mapa.nodes.some(n => { const r = prostokat(n.id); return a < r.x + r.w + L && a + W + L > r.x && b < r.y + r.h + L && b + H + L > r.y; });
+  for (let k = 0; k < 60; k++) for (let i = -k; i <= k; i++) for (let j = -k; j <= k; j++)
+    if (Math.max(Math.abs(i), Math.abs(j)) === k && !zajete(x + i * 80, y + j * 60)) return { x: x + i * 80, y: y + j * 60 };
+  return { x, y };
+}
+$('dodaj').onclick = () => {
+  const s = naMape(innerWidth / 2, innerHeight / 2), m = wolneMiejsce(s.x - 140, s.y - 75);
+  dodajChmurke(m.x, m.y);
+  const lewo = widok.x + m.x * widok.zoom, gora = widok.y + m.y * widok.zoom, w = 280 * widok.zoom, h = 150 * widok.zoom, pasek = $('gora').offsetHeight + 24;
+  if (lewo < 8 || lewo + w > innerWidth - 8 || gora < pasek || gora + h > innerHeight - 80) {
+    widok.x = innerWidth / 2 - (m.x + 140) * widok.zoom; widok.y = innerHeight / 2 - (m.y + 75) * widok.zoom; ustawWidok();
+  }
+};
+
+const laczenie = { tryb: false, zrodlo: null };
+function trybLaczenia(wl) {
+  laczenie.tryb = wl; laczenie.zrodlo = null;
+  $('polacz').classList.toggle('wlaczony', wl); $('polacz').querySelector('.napis').textContent = wl ? 'Wybierz chmurki...' : 'Połącz';
+  if (wl) dymek('Wskaż dwie chmurki, które chcesz połączyć.');
+  rysuj();
+}
+$('polacz').onclick = () => trybLaczenia(!laczenie.tryb);
+function polacz(a, b) {
+  if (a === b || !chmurka(a) || !chmurka(b)) return;
+  if (mapa.connections.some(c => (c.from === a && c.to === b) || (c.from === b && c.to === a))) return;
+  zmien(() => mapa.connections.push({ id: nowyId('linia'), from: a, to: b }));
+}
+function wskazDoPolaczenia(id) {
+  if (!laczenie.zrodlo) { laczenie.zrodlo = id; rysuj(); }
+  else if (laczenie.zrodlo === id) { laczenie.zrodlo = null; rysuj(); }
+  else { const z = laczenie.zrodlo; trybLaczenia(false); ukryjDymek(); polacz(z, id); }
+}
+
+chmurki.addEventListener('focusin', e => { if (e.target.matches('.nazwa, .opis')) przedTekstem = migawka(); });
+chmurki.addEventListener('focusout', e => { if (e.target.matches('.nazwa, .opis')) { zatwierdzTekst(); przedTekstem = null; } });
+chmurki.addEventListener('input', e => {
+  const n = chmurka(e.target.closest('.chmurka')?.dataset.id); if (!n) return;
+  if (e.target.matches('.nazwa')) n.title = e.target.value;
+  else if (e.target.matches('.opis')) { n.description = e.target.value; wysokoscOpisu(e.target); }
+  else return;
+  zapisz();
+});
+chmurki.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.nazwa')) e.target.blur(); });
+chmurki.addEventListener('change', async e => {
+  if (e.target.type !== 'file') return;
+  const id = e.target.closest('.chmurka').dataset.id, pliki = [...e.target.files]; e.target.value = '';
+  const nowe = []; let zle = 0;
+  for (const p of pliki) {
+    const adres = URL.createObjectURL(p);
+    try { const nr = nowyId('foto'); foto.set(nr, await zmniejsz(adres, p)); nowe.push(nr); } catch { zle++; }
+    URL.revokeObjectURL(adres);
+  }
+  const n = chmurka(id);
+  if (n && nowe.length) zmien(() => n.images.push(...nowe));
+  if (zle) dymek('Nie udało się wczytać zdjęć: ' + zle + '. Zapisz je jako JPG albo PNG.');
+});
+chmurki.addEventListener('click', e => {
+  const b = e.target.closest('[data-co]'), id = e.target.closest('.chmurka')?.dataset.id; if (!b || !id || blokujKlik) return;
+  const n = chmurka(id), co = b.dataset.co;
+  if (co === 'paleta') { const p = b.parentElement, byla = p.classList.contains('otwarta'); zamknijPalety(); p.classList.toggle('otwarta', !byla); naWierzch(id); }
+  if (co === 'kolor') { zamknijPalety(); zmien(() => { n.color = b.dataset.kolor; }); }
+  if (co === 'usun') { zmien(() => { mapa.nodes = mapa.nodes.filter(m => m.id !== id); mapa.connections = mapa.connections.filter(c => c.from !== id && c.to !== id); }); dymek('Usunięto chmurkę.', true); }
+  if (co === 'usun-foto') { zmien(() => { n.images = n.images.filter(f => f !== b.dataset.foto); }); dymek('Usunięto zdjęcie.', true); }
+  if (co === 'powieksz') { $('podglad').firstElementChild.src = b.src; $('podglad').hidden = false; }
+});
+const zamknijPalety = () => document.querySelectorAll('.paleta.otwarta').forEach(p => p.classList.remove('otwarta'));
+let wierzch = 1; const naWierzch = id => { karty.get(id).style.zIndex = ++wierzch; };
+$('podglad').onclick = () => { $('podglad').hidden = true; };
+
+/* ---------- zdjecia ---------- */
+const DUZE = 1600, LIMIT = 900000;
+async function zmniejsz(adres, plik) {   // male zdjecie zostaje bez zmian, duze zmniejszone do 1600 px
+  const o = new Image(); o.src = adres; await o.decode();
+  const w = o.naturalWidth, h = o.naturalHeight;
+  if (Math.max(w, h) <= DUZE && (plik ? plik.size * 1.37 : adres.length) < LIMIT) {
+    if (!plik) return adres;
+    return new Promise((ok, zle) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = zle; r.readAsDataURL(plik); });
+  }
+  let skala = Math.min(1, DUZE / Math.max(w, h)), wynik;
+  do {
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * skala)); c.height = Math.max(1, Math.round(h * skala));
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(o, 0, 0, c.width, c.height);
+    wynik = c.toDataURL('image/jpeg', 0.86); skala *= 0.8;
+  } while (wynik.length > LIMIT);
+  return wynik;
+}
+
+/* ---------- mysz i palce ---------- */
+const palce = new Map(); let gest = null, ostatniTap = null, blokujKlik = false;
+function rysujDrut(x, y) {
+  const r = prostokat(gest.id), m = naMape(x, y);
+  drut.setAttribute('d', `M${r.x + r.w / 2} ${r.y + r.h / 2} L${m.x} ${m.y}`); drut.removeAttribute('hidden');
+}
+function koniecGestu() {
+  if (gest?.typ === 'karta' && gest.ruch) { const n = chmurka(gest.id); n.x = Math.round(n.x); n.y = Math.round(n.y); if (migawka() !== gest.przed) { zapamietaj(gest.przed); rysuj(); zapisz(); } }
+  drut.setAttribute('hidden', ''); document.body.classList.remove('ciagnie'); gest = null;
+}
+plansza.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  blokujKlik = false; palce.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (palce.size === 2) {
+    koniecGestu(); const [a, b] = [...palce.values()], sx = (a.x + b.x) / 2, sy = (a.y + b.y) / 2;
+    gest = { typ: 'szczypta', d: Math.hypot(a.x - b.x, a.y - b.y) || 1, zoom: widok.zoom, m: naMape(sx, sy) }; blokujKlik = true; ostatniTap = null; return;
+  }
+  if (palce.size > 2) return;
+  const t = e.target, k = t.closest('.chmurka');
+  if (!t.closest('.paleta')) zamknijPalety();
+  if (!t.closest('#usun-linie, .lapka')) wybierzLinie(null);
+  const g = { pid: e.pointerId, sx: e.clientX, sy: e.clientY, ruch: false };
+  if (!k) {
+    if (t.closest('#usun-linie, .lapka')) return;
+    document.activeElement?.blur?.();
+    gest = { ...g, typ: 'widok', ox: widok.x, oy: widok.y }; return;
+  }
+  const id = k.dataset.id, n = chmurka(id);
+  if (laczenie.tryb) { blokujKlik = true; e.preventDefault(); wskazDoPolaczenia(id); return; }
+  naWierzch(id);
+  const pole = t.closest('.nazwa, .opis'), pisze = pole && pole === document.activeElement && e.pointerType === 'mouse';
+  if (t.closest('.uchwyt') || (e.shiftKey && !pisze && !t.closest('button, label'))) { gest = { ...g, typ: 'drut', id }; rysujDrut(e.clientX, e.clientY); return; }
+  if (t.closest('button, label') || pisze) return;
+  gest = { ...g, typ: 'karta', id, ox: n.x, oy: n.y };
+});
+// w trybie laczenia i przy ciagnieciu linii klikniecie nie wchodzi do pol tekstowych
+plansza.addEventListener('mousedown', e => { if (blokujKlik || gest?.typ === 'drut' || gest?.typ === 'widok') e.preventDefault(); });
+plansza.addEventListener('click', e => { if (blokujKlik) { e.preventDefault(); e.stopPropagation(); } }, true);
+addEventListener('pointermove', e => {
+  if (!palce.has(e.pointerId)) return;
+  palce.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (!gest) return;
+  if (gest.typ === 'szczypta') {
+    if (palce.size < 2) return;
+    const [a, b] = [...palce.values()], sx = (a.x + b.x) / 2, sy = (a.y + b.y) / 2;
+    widok.zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, gest.zoom * Math.hypot(a.x - b.x, a.y - b.y) / gest.d));
+    widok.x = sx - gest.m.x * widok.zoom; widok.y = sy - gest.m.y * widok.zoom; ustawWidok(); return;
+  }
+  if (gest.pid !== e.pointerId) return;
+  if (gest.typ === 'drut') { rysujDrut(e.clientX, e.clientY); return; }
+  const dx = e.clientX - gest.sx, dy = e.clientY - gest.sy;
+  if (!gest.ruch) {
+    if (Math.hypot(dx, dy) < PROG_RUCHU) return;
+    gest.ruch = true; blokujKlik = true; document.body.classList.add('ciagnie');
+    if (gest.typ === 'karta') { document.activeElement?.blur?.(); getSelection()?.removeAllRanges(); gest.przed = migawka(); }
+  }
+  if (gest.typ === 'widok') { widok.x = gest.ox + dx; widok.y = gest.oy + dy; ustawWidok(); return; }
+  const n = chmurka(gest.id); n.x = gest.ox + dx / widok.zoom; n.y = gest.oy + dy / widok.zoom;
+  ustawMiejsce(n); for (const c of mapa.connections) if (c.from === n.id || c.to === n.id) ustawLinie(c);
+});
+function pusc(e, przerwane) {
+  if (!palce.delete(e.pointerId) || !gest) return;
+  if (gest.typ === 'szczypta') { if (!palce.size) koniecGestu(); return; }
+  if (gest.pid !== e.pointerId) return;
+  const g = gest; koniecGestu();
+  if (przerwane) return;
+  if (g.typ === 'drut') { const cel = document.elementFromPoint(e.clientX, e.clientY)?.closest('.chmurka'); if (cel) polacz(g.id, cel.dataset.id); blokujKlik = true; }
+  if (g.typ === 'widok' && !g.ruch) {   // dwa szybkie klikniecia (albo dotkniecia) = nowa chmurka
+    const teraz = e.timeStamp;
+    if (ostatniTap && teraz - ostatniTap.t < 400 && Math.hypot(e.clientX - ostatniTap.x, e.clientY - ostatniTap.y) < 30) {
+      ostatniTap = null; const m = naMape(e.clientX, e.clientY), dotyk = e.pointerType !== 'mouse';
+      setTimeout(() => dodajChmurke(m.x - 120, m.y - 22), dotyk ? 30 : 0);
+    } else ostatniTap = { t: teraz, x: e.clientX, y: e.clientY };
+  } else ostatniTap = null;
+}
+addEventListener('pointerup', e => pusc(e, false));
+addEventListener('pointercancel', e => pusc(e, true));
+grupaLinii.addEventListener('click', e => { const id = e.target.dataset.linia; if (id) wybierzLinie(id); });
+grupaLinii.addEventListener('contextmenu', e => { const id = e.target.dataset.linia; if (id) { e.preventDefault(); usunLinie(id); } });
+$('usun-linie').onclick = () => { if (wybranaLinia) usunLinie(wybranaLinia); };
+
+/* ---------- guziki i klawisze ---------- */
+$('cofnij').onclick = () => cofaj(histC, histP);
+$('ponow').onclick = () => cofaj(histP, histC);
+$('dymek').lastElementChild.onclick = () => cofaj(histC, histP);
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (!$('podglad').hidden) $('podglad').hidden = true; else if (laczenie.tryb) { trybLaczenia(false); ukryjDymek(); } zamknijPalety(); wybierzLinie(null); return; }
+  if (!(e.ctrlKey || e.metaKey) || e.target.matches?.('input, textarea')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z' && !e.shiftKey) { e.preventDefault(); cofaj(histC, histP); }
+  else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); cofaj(histP, histC); }
+});
+function ustawMotyw(ciemny) {
+  document.documentElement.classList.toggle('ciemny', ciemny);
+  $('motyw').innerHTML = ik(ciemny ? 'slonce' : 'ksiezyc');
+}
+$('motyw').onclick = () => { const c = !document.documentElement.classList.contains('ciemny'); ustawMotyw(c); pamiec.zapisz('ciemny', c); };
+$('wyczysc').onclick = () => {
+  if (!mapa.nodes.length || !confirm('Usunąć wszystko z planszy?')) return;
+  zmien(() => { mapa.nodes = []; mapa.connections = []; }); dymek('Plansza wyczyszczona.', true);
+};
+$('eksport').onclick = () => {
+  zatwierdzTekst();
+  const dane = { nodes: mapa.nodes.map(n => ({ ...n, images: n.images.map(id => foto.get(id)).filter(Boolean) })), connections: mapa.connections };
+  const a = document.createElement('a'), d = new Date(), dd = v => String(v).padStart(2, '0');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(dane, null, 1)], { type: 'application/json' }));
+  a.download = `mapa_mysli_${d.getFullYear()}-${dd(d.getMonth() + 1)}-${dd(d.getDate())}.json`;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+};
+$('import').onclick = () => $('plik').click();
+$('plik').onchange = async e => {
+  const p = e.target.files[0]; e.target.value = ''; if (!p) return;
+  let nowa, zle = 0;
+  try {
+    const d = JSON.parse(await p.text());
+    if (!Array.isArray(d.nodes) || !Array.isArray(d.connections)) throw 0;
+    const liczba = v => Number.isFinite(+v) ? +v : 0, tekst = v => v == null ? '' : String(v), sa = new Set();
+    nowa = { nodes: [], connections: [] };
+    for (const n of d.nodes) {
+      const id = tekst(n.id) || nowyId('node'); if (sa.has(id)) continue; sa.add(id);
+      const images = [];
+      for (const o of Array.isArray(n.images) ? n.images : []) {
+        if (typeof o !== 'string' || !o.startsWith('data:image/')) { zle++; continue; }
+        try { const nr = nowyId('foto'); foto.set(nr, await zmniejsz(o)); images.push(nr); } catch { zle++; }
+      }
+      nowa.nodes.push({ id, title: tekst(n.title), description: tekst(n.description), color: KOLORY.includes(n.color) ? n.color : 'sky', x: liczba(n.x), y: liczba(n.y), images });
+    }
+    for (const c of d.connections) if (sa.has(c.from) && sa.has(c.to) && c.from !== c.to) nowa.connections.push({ id: nowyId('linia'), from: c.from, to: c.to });
+  } catch { dymek('To nie jest plik mapy myśli.'); return; }
+  if (mapa.nodes.length && !confirm('Wczytanie pliku zastąpi mapę, którą masz teraz na planszy. Wczytać?')) return;
+  zmien(() => { mapa = nowa; }); doChmurek(true);
+  dymek('Wczytano mapę z pliku.' + (zle ? ' Zdjęcia, których nie dało się wczytać: ' + zle + '.' : ''), true);
+};
+
+/* ---------- start ---------- */
+(async () => {
+  ustawMotyw(pamiec.daj('ciemny') === true);
+  let m = null, dziala = false;
+  try { baza = await otworzBaze(); m = await wczytajZBazy(); dziala = true; }
+  catch { baza = null; }   // bez odczytu nic nie zapisujemy, zeby nie nadpisac mapy
+  if (m) mapa = m;
+  else if (dziala) {
+    const a = nowyId('node'), b = nowyId('node');
+    mapa = { nodes: [
+      { id: a, title: 'Główna Chmurka', description: 'Podwójne kliknięcie na planszy doda kolejną chmurkę.', color: 'sky', x: 0, y: 0, images: [] },
+      { id: b, title: 'Kolejna Chmurka', description: 'Możesz dodawać do niej zdjęcia i opisy.', color: 'emerald', x: 380, y: 0, images: [] }
+    ], connections: [{ id: nowyId('linia'), from: a, to: b }] };
+  }
+  rysuj();
+  const w = pamiec.daj('widok');
+  if (m && w && [w.x, w.y, w.zoom].every(Number.isFinite)) { Object.assign(widok, w); ustawWidok(); } else doChmurek(true);
+  ustawKonto();
+  if (dziala) { sprzatnijZdjecia(); napisStanu(); if (GitHub.klucz()) synchronizuj(); else zaloguj(); }
+  else stan('ZAPIS NIE DZIAŁA w tej przeglądarce', true);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Strona gry – panel Well of Souls</title>
+<style>
+  :root { --tlo: #f1f5f9; --karta: #fff; --brzeg: #e2e8f0; --tekst: #1e293b; --cichy: #64748b; --guzik: #e2e8f0; --guzik2: #cbd5e1; --pole: #f8fafc; }
+  .ciemny { --tlo: #020617; --karta: #1e293b; --brzeg: #334155; --tekst: #f1f5f9; --cichy: #94a3b8; --guzik: #334155; --guzik2: #475569; --pole: #0f172a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; flex-direction: column; font-family: system-ui, "Segoe UI", sans-serif; color: var(--tekst); background: var(--tlo); }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { border: 0; background: none; padding: 0; cursor: pointer; }
+  button:disabled { opacity: .35; cursor: default; }
+  [hidden] { display: none !important; }
+  svg.ik { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
+  :focus-visible { outline: 2px solid #0ea5e9; outline-offset: 2px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 12px 16px; background: var(--karta); border-bottom: 1px solid var(--brzeg); }
+  h1 { font-size: 18px; margin: 0; }
+  .pod { font-size: 12px; color: var(--cichy); margin: 2px 0 0; }
+  #stan.zle { color: #dc2626; font-weight: 700; }
+  .grupa { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .guzik { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 38px; min-height: 38px; padding: 8px 12px; background: var(--guzik);
+           border-radius: 12px; font-size: 14px; font-weight: 500; cursor: pointer; text-decoration: none; color: inherit; }
+  .guzik:hover:not(:disabled) { background: var(--guzik2); }
+  .guzik.glowny { background: #0284c7; color: #fff; }
+  .guzik.glowny:hover { background: #0ea5e9; }
+  .guzik.grozny { color: #ef4444; }
+  main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(340px, 560px) 1fr; }
+  #formularz { overflow-y: auto; padding: 16px; }
+  #podglad-pudlo { border-left: 1px solid var(--brzeg); min-width: 0; }
+  iframe { width: 100%; height: 100%; border: 0; display: block; background: #0b0807; }
+  details { background: var(--karta); border: 1px solid var(--brzeg); border-radius: 14px; margin-bottom: 12px; }
+  summary { padding: 14px 16px; font-weight: 700; cursor: pointer; }
+  .wnetrze { padding: 0 16px 16px; display: grid; gap: 14px; }
+  .pole > .etykieta { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .jezyk { display: grid; grid-template-columns: 30px 1fr; align-items: start; gap: 6px; margin-top: 4px; font-size: 12px; font-weight: 700; color: var(--cichy); }
+  .jezyk span { padding-top: 9px; }
+  .jezyk input, .jezyk textarea { width: 100%; font-size: 16px; font-weight: 400; color: var(--tekst); background: var(--pole); border: 1px solid var(--brzeg); border-radius: 8px; padding: 7px 9px; resize: none; overflow: hidden; display: block; line-height: 1.4; }
+  .pozycja { border: 1px solid var(--brzeg); border-radius: 12px; padding: 12px; display: grid; gap: 10px; }
+  .pozycja .rzad { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pozycja .rzad b { font-size: 13px; color: var(--cichy); }
+  .foto { width: 100%; max-height: 240px; object-fit: contain; background: #0b0807; border-radius: 8px; display: block; }
+  #dymek { position: fixed; z-index: 40; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 32px);
+           background: #0f172a; color: #f8fafc; border: 1px solid #334155; border-radius: 12px; padding: 10px 14px; font-size: 14px; box-shadow: 0 8px 20px rgba(0,0,0,.3); }
+  #dymek button { color: #38bdf8; font-weight: 700; padding: 4px; }
+  #przelacz { display: none; }
+  @media (max-width: 900px) {
+    main { display: block; position: relative; }
+    #formularz { height: 100%; }
+    #podglad-pudlo { position: absolute; inset: 0; border: 0; visibility: hidden; }
+    .podglad #podglad-pudlo { visibility: visible; }
+    #przelacz { display: inline-flex; }
+    header { padding: 8px 10px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Strona gry</h1>
+    <p class="pod">Panel Well of Souls · <span id="stan" role="status">Wczytuję…</span></p>
+  </div>
+  <div class="grupa">
+    <a class="guzik" href="mapa.html" data-ik="siec">Mapa myśli</a>
+    <button id="przelacz" class="guzik">Podgląd</button>
+    <button id="wyslij" class="guzik glowny" disabled>Wyślij na stronę</button>
+    <button id="cofnij" class="guzik" title="Cofnij (Ctrl+Z)" aria-label="Cofnij" data-ik="cofnij" disabled></button>
+    <button id="ponow" class="guzik" title="Ponów (Ctrl+Y)" aria-label="Ponów" data-ik="ponow" disabled></button>
+    <button id="od-nowa" class="guzik grozny" title="Porzuć zmiany i wróć do obecnej strony">Porzuć zmiany</button>
+    <button id="motyw" class="guzik" title="Jasny / ciemny" aria-label="Jasny lub ciemny wygląd" data-ik="ksiezyc"></button>
+    <button id="konto" class="guzik" title="Zaloguj" aria-label="Zaloguj" data-ik="konto"></button>
+  </div>
+</header>
+<main id="uklad">
+  <div id="formularz"></div>
+  <div id="podglad-pudlo"><iframe id="ramka" title="Podgląd strony gry"></iframe></div>
+</main>
+<div id="dymek" role="status" hidden><span></span><button>Cofnij</button></div>
+
+<script src="github.js"></script>
+<script src="tresc.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const IKONY = {
+  siec: '<rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3M12 12V8"/>',
+  cofnij: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  ponow: '<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>',
+  ksiezyc: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>',
+  slonce: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M5 5l1.4 1.4M17.6 17.6 19 19M2 12h2M20 12h2M5 19l1.4-1.4M17.6 6.4 19 5"/>',
+  konto: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  gora: '<path d="m18 15-6-6-6 6"/>', dol: '<path d="m6 9 6 6 6-6"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>'
+};
+const ik = n => `<svg class="ik" viewBox="0 0 24 24" aria-hidden="true">${IKONY[n]}</svg>`;
+document.querySelectorAll('[data-ik]').forEach(e => e.insertAdjacentHTML('afterbegin', ik(e.dataset.ik)));
+
+let tresc = null, obecna = null;      // tresc = szkic; obecna = to, co jest teraz na stronie
+const foto = new Map();               // nowe zdjecia: w szkicu "foto:numer", same obrazy tutaj
+const ramka = $('ramka');
+
+/* ---------- zapis szkicu ---------- */
+let baza = null, zegarZapisu = null;
+function stan(t, zle) { $('stan').textContent = t; $('stan').classList.toggle('zle', !!zle); }
+function otworzBaze() {
+  return new Promise((ok, zle) => {
+    const r = indexedDB.open('wellofsouls_strona', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('szkic'); r.result.createObjectStore('zdjecia'); };
+    r.onsuccess = () => ok(r.result); r.onerror = () => zle(r.error);
+  });
+}
+const uzyteZdjecia = () => new Set([tresc.tlo, ...tresc.galeria.map(g => g.src)].filter(s => s.startsWith('foto:')));
+function zapisz() { if (!baza) return; stan('Zapisuję…'); clearTimeout(zegarZapisu); zegarZapisu = setTimeout(zapiszTeraz, 300); }
+function zapiszTeraz() {
+  clearTimeout(zegarZapisu); zegarZapisu = null;
+  if (!baza || !tresc) return;
+  const bezZmian = JSON.stringify(tresc) === JSON.stringify(obecna);
+  try {
+    const tx = baza.transaction(['szkic', 'zdjecia'], 'readwrite'), s = tx.objectStore('szkic'), z = tx.objectStore('zdjecia');
+    if (bezZmian) s.delete('strona'); else s.put(tresc, 'strona');
+    for (const id of uzyteZdjecia()) { const r = z.getKey(id); r.onsuccess = () => { if (r.result === undefined && foto.has(id)) z.put(foto.get(id), id); }; }
+    tx.oncomplete = () => { if (!zegarZapisu) napisStanu(bezZmian); };
+    tx.onabort = tx.onerror = () => stan('NIE ZAPISANO', true);
+  } catch { stan('NIE ZAPISANO', true); }
+}
+function napisStanu(bezZmian) { $('wyslij').disabled = bezZmian || !wersjaStrony || wysyla; stan(bezZmian ? 'Bez zmian – tak wygląda strona teraz' : 'Szkic zapisany na tym urządzeniu, jeszcze nie w internecie'); }
+function wczytajZBazy() {
+  return new Promise((ok, zle) => {
+    const tx = baza.transaction(['szkic', 'zdjecia']), s = tx.objectStore('szkic').get('strona'), k = tx.objectStore('zdjecia').getAllKeys(), w = tx.objectStore('zdjecia').getAll();
+    tx.oncomplete = () => { k.result.forEach((id, i) => foto.set(id, w.result[i])); ok(s.result || null); };
+    tx.onerror = () => zle(tx.error);
+  });
+}
+function sprzatnijZdjecia() {
+  const uzyte = uzyteZdjecia(), zbedne = [...foto.keys()].filter(id => !uzyte.has(id)); if (!zbedne.length) return;
+  const z = baza.transaction('zdjecia', 'readwrite').objectStore('zdjecia'); zbedne.forEach(id => { z.delete(id); foto.delete(id); });
+}
+addEventListener('pagehide', () => { if (zegarZapisu) zapiszTeraz(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && zegarZapisu) zapiszTeraz(); });
+
+/* ---------- cofanie ---------- */
+const histC = [], histP = []; let przedTekstem = null;
+const migawka = () => JSON.stringify(tresc);
+function zapamietaj(p) { histC.push(p); if (histC.length > 200) histC.shift(); histP.length = 0; guzikiCofania(); }
+function zatwierdzTekst() { if (przedTekstem === null) return; const t = migawka(); if (t !== przedTekstem) { zapamietaj(przedTekstem); przedTekstem = t; } }
+function zmien(fn) {
+  zatwierdzTekst(); przedTekstem = null;
+  const przed = migawka(); fn(); if (migawka() === przed) return;
+  zapamietaj(przed); rysuj(); podglad(); zapisz();
+}
+function cofaj(skad, dokad) {
+  zatwierdzTekst(); przedTekstem = null; if (!skad.length) return;
+  dokad.push(migawka()); tresc = JSON.parse(skad.pop()); guzikiCofania(); $('dymek').hidden = true; rysuj(); podglad(); zapisz();
+}
+function guzikiCofania() { $('cofnij').disabled = !histC.length; $('ponow').disabled = !histP.length; }
+$('cofnij').onclick = () => cofaj(histC, histP); $('ponow').onclick = () => cofaj(histP, histC);
+$('dymek').lastElementChild.onclick = () => cofaj(histC, histP);
+addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.target.matches?.('input, textarea')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z' && !e.shiftKey) { e.preventDefault(); cofaj(histC, histP); } else if (k === 'y' || k === 'z') { e.preventDefault(); cofaj(histP, histC); }
+});
+let zegarDymka;
+function dymek(t, zCofnij) { const d = $('dymek'); d.firstElementChild.textContent = t; d.lastElementChild.hidden = !zCofnij; d.hidden = false; clearTimeout(zegarDymka); zegarDymka = setTimeout(() => { d.hidden = true; }, 6000); }
+
+/* ---------- podglad ---------- */
+const zDysku = location.protocol === 'file:';
+const obraz = s => foto.get(s) || (s.startsWith('foto:') ? '' : s);
+function podglad() {
+  const t = { ...tresc, tlo: obraz(tresc.tlo), galeria: tresc.galeria.map(g => ({ ...g, src: obraz(g.src) })) };
+  ramka.contentWindow.postMessage({ co: 'pokaz', tresc: t }, zDysku ? '*' : location.origin);
+}
+let zegarPodgladu; const podgladZaraz = () => { clearTimeout(zegarPodgladu); zegarPodgladu = setTimeout(podglad, 120); };
+$('przelacz').onclick = () => { const p = $('uklad').classList.toggle('podglad'); $('przelacz').textContent = p ? 'Wróć do zmian' : 'Podgląd'; };
+
+/* ---------- formularz ---------- */
+function zrob(tag, klasa, tekst) { const e = document.createElement(tag); if (klasa) e.className = klasa; if (tekst != null) e.textContent = tekst; return e; }
+function guzik(napis, ikona, fn, klasa) {
+  const b = zrob('button', 'guzik ' + (klasa || '')); b.type = 'button';
+  if (ikona) { b.innerHTML = ik(ikona); b.title = napis; b.setAttribute('aria-label', napis); } else b.textContent = napis;
+  b.onclick = fn; return b;
+}
+function wysokosc(t) { if (t.offsetParent === null) return; t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }
+function pole(etykieta, para) {
+  const p = zrob('div', 'pole'); p.append(zrob('div', 'etykieta', etykieta));
+  for (const [j, nazwa] of [['pl', 'po polsku'], ['en', 'po angielsku']]) {
+    const l = zrob('label', 'jezyk'), t = zrob('textarea'); t.rows = 1; t.value = para[j]; t.setAttribute('aria-label', etykieta + ' ' + nazwa);
+    t.onfocus = () => { przedTekstem = migawka(); };
+    t.onblur = () => { zatwierdzTekst(); przedTekstem = null; };
+    t.onkeydown = e => { if (e.key === 'Enter') e.preventDefault(); };
+    t.oninput = () => { if (t.value.includes('\n')) t.value = t.value.replace(/\s*\n\s*/g, ' '); para[j] = t.value; wysokosc(t); podgladZaraz(); zapisz(); };
+    l.append(zrob('span', '', j.toUpperCase()), t); p.append(l);
+  }
+  return p;
+}
+function wybierzZdjecia(wiele, fn) {
+  const i = zrob('input'); i.type = 'file'; i.accept = 'image/*'; i.multiple = wiele; i.className = 'wybor-zdjec'; i.hidden = true; document.body.append(i);
+  i.oncancel = () => i.remove();
+  i.onchange = async () => {
+    const nowe = []; let zle = 0;
+    for (const p of i.files) {
+      const adres = URL.createObjectURL(p);
+      try { const id = 'foto:' + (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2)); foto.set(id, await zmniejsz(adres, p)); nowe.push(id); } catch { zle++; }
+      URL.revokeObjectURL(adres);
+    }
+    i.remove(); if (nowe.length) fn(nowe);
+    if (zle) dymek('Nie udało się wczytać zdjęć: ' + zle + '. Zapisz je jako JPG albo PNG.');
+  };
+  i.click();
+}
+function zdjecie(src) { const o = zrob('img', 'foto'); o.alt = ''; o.src = foto.get(src) || (src.startsWith('foto:') ? '' : '../' + src);
+  o.onerror = async () => {   // zdjecie wyslane przed chwila, strona jeszcze sie nie odswiezyla
+    o.onerror = null; if (!GitHub.klucz() || src.startsWith('foto:')) return;
+    const z = await GitHub.czytaj(GitHub.STRONA, src).catch(() => null); if (!z) return;
+    foto.set(src, `data:image/${src.split('.').pop().replace('jpg', 'jpeg')};base64,${z.b64}`); o.src = foto.get(src); podglad();
+  };
+  return o;
+}
+function lista(tablica, i, nazwa, komunikat) {   // naglowek pozycji: wyzej, nizej, usun
+  const r = zrob('div', 'rzad'), g = zrob('div', 'grupa');
+  const zamien = k => zmien(() => { [tablica[i], tablica[i + k]] = [tablica[i + k], tablica[i]]; });
+  const w = guzik('Przesuń wyżej', 'gora', () => zamien(-1)), n = guzik('Przesuń niżej', 'dol', () => zamien(1));
+  w.disabled = i === 0; n.disabled = i === tablica.length - 1;
+  g.append(w, n, guzik('Usuń', 'x', () => { zmien(() => tablica.splice(i, 1)); dymek(komunikat, true); }, 'grozny'));
+  r.append(zrob('b', '', nazwa + ' ' + (i + 1)), g); return r;
+}
+const otwarte = new Set(['Zdjęcia']);
+function dzial(nazwa, ...srodek) {
+  const d = zrob('details'), w = zrob('div', 'wnetrze'); d.open = otwarte.has(nazwa); d.append(zrob('summary', '', nazwa), w); w.append(...srodek);
+  d.ontoggle = () => { d.open ? otwarte.add(nazwa) : otwarte.delete(nazwa); if (d.open) d.querySelectorAll('textarea').forEach(wysokosc); };
+  return d;
+}
+function rysuj() {
+  const f = $('formularz'), p = tresc.pola, gdzie = f.scrollTop;
+  f.replaceChildren(
+    dzial('Zdjęcia', pole('Tytuł działu', p.galeria_tytul),
+      ...tresc.galeria.map((g, i) => {
+        const e = zrob('div', 'pozycja');
+        e.append(lista(tresc.galeria, i, 'Zdjęcie', 'Usunięto zdjęcie.'), zdjecie(g.src), pole('Opis pod zdjęciem', g.opis),
+          guzik('Zamień zdjęcie', null, () => wybierzZdjecia(false, ([id]) => zmien(() => { g.src = id; }))));
+        return e;
+      }),
+      guzik('Dodaj zdjęcia', null, () => wybierzZdjecia(true, ids => zmien(() => ids.forEach(src => tresc.galeria.push({ src, opis: { en: '', pl: '' } })))), 'glowny')),
+    dzial('Góra strony', pole('Hasło pod tytułem', p.podtytul), pole('Napis w ramce', p.status),
+      zrob('div', 'etykieta', 'Zdjęcie w tle'), zdjecie(tresc.tlo), guzik('Zamień zdjęcie w tle', null, () => wybierzZdjecia(false, ([id]) => zmien(() => { tresc.tlo = id; })))),
+    dzial('Studnia Dusz', pole('Tytuł', p.wstep_tytul), pole('Tekst', p.wstep)),
+    dzial('Twój loch', pole('Tytuł działu', p.loch_tytul),
+      ...tresc.cechy.map((c, i) => { const e = zrob('div', 'pozycja'); e.append(lista(tresc.cechy, i, 'Ramka', 'Usunięto ramkę.'), pole('Tytuł', c.tytul), pole('Tekst', c.tekst)); return e; }),
+      guzik('Dodaj ramkę', null, () => zmien(() => tresc.cechy.push({ tytul: { en: '', pl: '' }, tekst: { en: '', pl: '' } })), 'glowny')),
+    dzial('Kontakt', pole('Tytuł', p.kontakt_tytul), pole('Tekst', p.kontakt_tekst), pole('Napis na guziku', p.kontakt_guzik)));
+  f.querySelectorAll('textarea').forEach(wysokosc); f.scrollTop = gdzie;
+}
+$('od-nowa').onclick = () => {
+  if (migawka() === JSON.stringify(obecna) || !confirm('Porzucić wszystkie zmiany i wrócić do obecnej strony?')) return;
+  zmien(() => { tresc = JSON.parse(JSON.stringify(obecna)); }); dymek('Zmiany porzucone.', true);
+};
+
+/* ---------- wysylanie na strone ---------- */
+let wersjaStrony = null, wysyla = false;   // wersja strony na GitHubie, z ktorej powstal szkic
+const naStrone = html => new DOMParser().parseFromString(html, 'text/html');
+async function pobierzStrone() {
+  const w = await GitHub.wersja(GitHub.STRONA), p = await GitHub.czytaj(GitHub.STRONA, 'index.html'), dok = naStrone(GitHub.zB64(p.b64));
+  return { w, dok, tresc: Tresc.odczytaj(dok) };
+}
+$('wyslij').onclick = async () => {
+  zatwierdzTekst();
+  if (!confirm('Wysłać zmiany na stronę gry? Zobaczy je każdy.')) return;
+  wysyla = true; $('wyslij').disabled = true; stan('Wysyłam…');
+  try {
+    const s = await pobierzStrone();
+    if (JSON.stringify(s.tresc) !== JSON.stringify(obecna) && !confirm('Strona zmieniła się w międzyczasie (na innym urządzeniu). Zastąpić ją tym, co masz tutaj?')) { wysyla = false; return napisStanu(false); }
+    const t = JSON.parse(migawka()), pliki = [], adresy = {};
+    for (const id of uzyteZdjecia()) {
+      const [, rodzaj, b64] = /^data:image\/(\w+);base64,(.*)$/s.exec(foto.get(id));
+      adresy[id] = 'img/' + id.replace('foto:', 'foto-') + '.' + rodzaj.replace('jpeg', 'jpg'); pliki.push({ p: adresy[id], b64 });
+    }
+    t.galeria.forEach(g => { g.src = adresy[g.src] || g.src; }); t.tlo = adresy[t.tlo] || t.tlo;
+    Tresc.wstaw(s.dok, t);
+    pliki.push({ p: 'index.html', b64: GitHub.doB64('<!DOCTYPE html>\n' + s.dok.documentElement.outerHTML + '\n') });
+    wersjaStrony = await GitHub.zapiszRazem(GitHub.STRONA, s.w, pliki, 'Zmiana strony z panelu');
+    for (const [id, a] of Object.entries(adresy)) foto.set(a, foto.get(id));
+    tresc = t; obecna = JSON.parse(JSON.stringify(t)); histC.length = histP.length = 0; guzikiCofania(); wysyla = false;
+    rysuj(); podglad(); zapiszTeraz(); dymek('Wysłano. Na stronie będzie widać za około minutę.');
+  } catch (b) {
+    wysyla = false; napisStanu(false); stan('NIE WYSŁANO: ' + (b.status === 422 ? 'strona zmieniła się w tej chwili, spróbuj jeszcze raz' : GitHub.opisBledu(b)), true);
+    if (b.status === 401) { GitHub.zapomnij(); zaloguj(GitHub.opisBledu(b)); }
+  }
+};
+async function zaloguj(powod) { if (await GitHub.logowanie(powod)) location.reload(); }
+$('konto').onclick = () => {
+  if (!GitHub.klucz()) return zaloguj();
+  if (confirm(migawka() === JSON.stringify(obecna) ? 'Wylogować z tego urządzenia?' : 'Masz niewysłane zmiany strony. Po wylogowaniu przepadną. Wylogować?')) { baza?.close(); baza = null; GitHub.wyloguj(); }
+};
+
+const DUZE = 1600, LIMIT = 900000;
+async function zmniejsz(adres, plik) {   // male zdjecie zostaje bez zmian, duze zmniejszone do 1600 px
+  const o = new Image(); o.src = adres; await o.decode();
+  const w = o.naturalWidth, h = o.naturalHeight;
+  if (Math.max(w, h) <= DUZE && plik.size * 1.37 < LIMIT && /^image\/(jpeg|png|webp|gif)$/.test(plik.type))
+    return new Promise((ok, zle) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = zle; r.readAsDataURL(plik); });
+  let skala = Math.min(1, DUZE / Math.max(w, h)), wynik;
+  do {
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * skala)); c.height = Math.max(1, Math.round(h * skala));
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(o, 0, 0, c.width, c.height);
+    wynik = c.toDataURL('image/jpeg', 0.86); skala *= 0.8;
+  } while (wynik.length > LIMIT);
+  return wynik;
+}
+
+/* ---------- start ---------- */
+function motyw(c) { document.documentElement.classList.toggle('ciemny', c); $('motyw').innerHTML = ik(c ? 'slonce' : 'ksiezyc'); }
+let ciemny = false; try { ciemny = localStorage.getItem('wos_ciemny') === 'true'; } catch {}
+motyw(ciemny); $('motyw').onclick = () => { ciemny = !ciemny; motyw(ciemny); try { localStorage.setItem('wos_ciemny', ciemny); } catch {} };
+addEventListener('resize', () => document.querySelectorAll('textarea').forEach(wysokosc));
+let startuje = false;
+addEventListener('message', async e => {
+  if (e.source !== ramka.contentWindow || e.data?.co !== 'gotowa') return;
+  if (tresc || startuje) { if (tresc) podglad(); return; }   // podglad przeladowal sie sam
+  startuje = true; obecna = e.data.tresc;
+  let klopot = '';
+  if (GitHub.klucz()) {
+    $('konto').title = 'Wyloguj z tego urządzenia'; $('konto').setAttribute('aria-label', $('konto').title);
+    try {
+      const s = await pobierzStrone();
+      if (Object.keys(s.tresc.pola).length >= Object.keys(obecna.pola).length) { obecna = s.tresc; wersjaStrony = s.w; }
+      else klopot = 'Strona w internecie nie jest jeszcze przygotowana do panelu';
+    } catch (b) { klopot = GitHub.opisBledu(b); if (b.status === 401) { GitHub.zapomnij(); return zaloguj(klopot); } }
+  } else if (await GitHub.logowanie()) return location.reload();
+  let szkic = null;
+  try { baza = await otworzBaze(); szkic = await wczytajZBazy(); } catch { baza = null; }
+  tresc = szkic || JSON.parse(JSON.stringify(obecna));
+  rysuj(); podglad();
+  if (baza) { sprzatnijZdjecia(); napisStanu(!szkic); } else stan('ZAPIS NIE DZIAŁA w tej przeglądarce', true);
+  if (klopot) stan(klopot, true);
+});
+ramka.src = "../index.html";   // dopiero teraz, zeby nie przegapic wiadomosci z podgladu
+</script>
+</body>
+</html>
