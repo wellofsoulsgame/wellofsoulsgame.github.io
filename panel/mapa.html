@@ -52,9 +52,9 @@
   #swiat { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
   .nici { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; }
   #linie { z-index: 1; pointer-events: none; }
-  #tla { pointer-events: none; } #tla path { pointer-events: fill; cursor: pointer; fill: var(--kolor); fill-opacity: .11; stroke: var(--kolor); stroke-opacity: .45; stroke-width: 2; }
+  #tla { pointer-events: none; } #tla path { pointer-events: fill; cursor: grab; fill: var(--kolor); fill-opacity: .11; stroke: var(--kolor); stroke-opacity: .45; stroke-width: 2; }
   .ciemny #tla path { fill-opacity: .16; } #tla path:hover { fill-opacity: .17; } .ciemny #tla path:hover { fill-opacity: .23; }
-  #tla text { pointer-events: auto; cursor: pointer; fill: color-mix(in srgb, var(--kolor) 60%, var(--tekst)); font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+  #tla text { pointer-events: auto; cursor: grab; fill: color-mix(in srgb, var(--kolor) 60%, var(--tekst)); font-weight: 700; text-anchor: middle; dominant-baseline: central; }
   #nazwa-grupy { position: absolute; z-index: 7; transform: translate(-50%, -50%); padding: 4px 10px; text-align: center; font-weight: 700; font-size: 17px; color: var(--tekst); background: var(--karta); border: 2px solid var(--kolor); border-radius: 10px; outline: 0; box-shadow: 0 4px 14px rgba(15,23,42,.25); -webkit-user-select: text; user-select: text; }
   #chmurki { position: relative; z-index: 0; isolation: isolate; }
   #linie .widoczna { fill: none; stroke: var(--linia); stroke-width: 2.5; stroke-linejoin: round; }
@@ -468,13 +468,12 @@ function grupy() {   // okienka z tym samym kolorem grupy, ktore stoja blisko si
   }
   return wynik;
 }
-/* Nazwe grupy pamieta kazde jej okienko. Gdy do grupy dojdzie obce okienko, wygrywa nazwa, ktora ma wiekszosc. */
-function nazwaGrupy(g) {
-  const ile = new Map(); for (const { n } of g) ile.set(n.nazwaGrupy || '', (ile.get(n.nazwaGrupy || '') || 0) + 1);
-  return [...ile].sort((a, b) => b[1] - a[1] || !a[0] - !b[0])[0][0];
-}
+/* Nazwe grupy pamieta kazde jej okienko; wygrywa nazwa, ktora ma wiecej okienek. Pojedyncze okienko, ktore dojdzie do grupy, przejmuje
+   jej nazwe. Gdy zetkna sie dwie nazwane grupy, okienka pamietaja swoje nazwy, wiec po rozsunieciu obie wracaja. */
+function ileNazw(g) { const ile = new Map(); for (const { n } of g) ile.set(n.nazwaGrupy || '', (ile.get(n.nazwaGrupy || '') || 0) + 1); return ile; }
+const nazwaGrupy = g => [...ileNazw(g)].sort((a, b) => (b[0] && b[1] > 1) - (a[0] && a[1] > 1) || b[1] - a[1] || !a[0] - !b[0])[0][0];
 function ustawNazwe(g, nazwa) { for (const { n } of g) if (nazwa) n.nazwaGrupy = nazwa; else delete n.nazwaGrupy; }
-const uzgodnijNazwy = () => { for (const g of grupy()) ustawNazwe(g, nazwaGrupy(g)); };
+const uzgodnijNazwy = () => { for (const g of grupy()) { const ile = ileNazw(g); ustawNazwe(g.filter(({ n }) => !n.nazwaGrupy || ile.get(n.nazwaGrupy) === 1), nazwaGrupy(g)); } };
 /* Nazwa sama szuka wolnego miejsca w tle: poziomo albo pionowo, jak najwieksza, nie na okienkach i w miare nie na sznureczkach.
    Gdy miejsca nie ma, tlo rosnie z tej strony, z ktorej wystarczy najmniej. */
 const LITERY = [[24, 0], [20, 25], [17, 60], [14, 110]], ODSTEP = 6;   // wielkosc napisu i kara za mniejsza
@@ -529,7 +528,7 @@ const taGrupa = g => nazywana && g.some(o => nazywana.includes(o.n.id));
 function rysujTla(odNowa) {   // odNowa = sznureczki tez sie zmienily; w czasie przesuwania liczone sa tylko grupy, ktorych to dotyczy
   tla = grupy(); const zapas = new Map(), wszystkie = mapa.nodes.map(n => prostokat(n.id)).filter(Boolean);
   const t = $('tla'); while (t.children.length > tla.length) t.lastChild.remove();
-  while (t.children.length < tla.length) { const g = SVG('g'), n = SVG('title'); n.textContent = 'Kliknij, aby nazwać grupę'; g.append(n, SVG('path'), SVG('text')); t.append(g); }
+  while (t.children.length < tla.length) { const g = SVG('g'), n = SVG('title'); n.textContent = 'Kliknij, aby nazwać grupę. Złap i przeciągnij, aby przesunąć całą.'; g.append(n, SVG('path'), SVG('text')); t.append(g); }
   tla.forEach((g, i) => {
     const r = g.map(o => o.r), nazwa = taGrupa(g) ? $('nazwa-grupy').value.trim() || $('nazwa-grupy').placeholder : nazwaGrupy(g), zarys = obleTlo(r);
     const klucz = JSON.stringify([nazwa, r, nazwa && wszystkie.filter(o => o.x < zarys.x2 + 90 && o.x + o.w > zarys.x1 - 90 && o.y < zarys.y2 + 90 && o.y + o.h > zarys.y1 - 90)]);
@@ -718,9 +717,9 @@ function linieWszystkie() {
   }
   rysujTla(true);
 }
-function linieObok(id) {   // w czasie przesuwania: sznureczki tego okienka i te, ktorym weszlo w droge
-  const r = prostokat(id);
-  for (const c of mapa.connections) { const l = linie.get(c.id); if (c.from === id || c.to === id || (l?.punkty && trafia(l.punkty, r, 14))) ustawLinie(c); }
+function linieObok(...ids) {   // w czasie przesuwania: sznureczki tych okienek i te, ktorym weszly w droge
+  const sa = new Set(ids), r = ids.map(prostokat);
+  for (const c of mapa.connections) { const l = linie.get(c.id); if (sa.has(c.from) || sa.has(c.to) || (l?.punkty && r.some(o => trafia(l.punkty, o, 14)))) ustawLinie(c); }
 }
 function wybierzLinie(id) {
   linie.get(wybranaLinia)?.widoczna.classList.remove('wybrana'); wybranaLinia = id;
@@ -873,7 +872,7 @@ function rysujDrut(x, y) {
   drut.setAttribute('d', `M${r.x + r.w / 2} ${r.y + r.h} L${m.x} ${m.y}`); drut.removeAttribute('hidden');
 }
 function koniecGestu() {
-  if (gest?.typ === 'karta' && gest.ruch) { const n = chmurka(gest.id); n.x = Math.round(n.x); n.y = Math.round(n.y); uzgodnijNazwy(); if (migawka() !== gest.przed) { zapamietaj(gest.przed); rysuj(); zapisz(); } }
+  if (gest?.razem && gest.ruch) { for (const { id } of gest.razem) { const n = chmurka(id); n.x = Math.round(n.x); n.y = Math.round(n.y); } uzgodnijNazwy(); if (migawka() !== gest.przed) { zapamietaj(gest.przed); rysuj(); zapisz(); } }
   drut.setAttribute('hidden', ''); document.body.classList.remove('ciagnie'); gest = null;
 }
 plansza.addEventListener('pointerdown', e => {
@@ -892,7 +891,8 @@ plansza.addEventListener('pointerdown', e => {
   if (!k) {
     if (t.closest('#pasek-linii, .lapka, #nazwa-grupy')) return;
     document.activeElement?.blur?.();
-    gest = { ...g, typ: 'widok', ox: widok.x, oy: widok.y, tlo: t.closest('[data-tlo]')?.dataset.tlo }; return;
+    const tlo = !laczenie.tryb && tla[t.closest('[data-tlo]')?.dataset.tlo];   // za tlo przesuwa sie cala grupa, za puste miejsce mapa
+    gest = tlo ? { ...g, typ: 'grupa', razem: tlo.map(({ n }) => ({ id: n.id, ox: n.x, oy: n.y })) } : { ...g, typ: 'widok', ox: widok.x, oy: widok.y }; return;
   }
   const id = k.dataset.id, n = chmurka(id);
   if (laczenie.tryb) { blokujKlik = true; e.preventDefault(); wskazDoPolaczenia(id); return; }
@@ -900,10 +900,10 @@ plansza.addEventListener('pointerdown', e => {
   const pole = t.closest('.nazwa, .opis'), pisze = pole && pole === document.activeElement && e.pointerType === 'mouse';
   if (t.closest('.uchwyt') || (e.shiftKey && !pisze && !t.closest('button, label'))) { gest = { ...g, typ: 'drut', id }; rysujDrut(e.clientX, e.clientY); return; }
   if (t.closest('button, label') || pisze) return;
-  gest = { ...g, typ: 'karta', id, ox: n.x, oy: n.y };
+  gest = { ...g, typ: 'karta', id, razem: [{ id, ox: n.x, oy: n.y }] };
 });
 // w trybie laczenia i przy ciagnieciu linii klikniecie nie wchodzi do pol tekstowych
-plansza.addEventListener('mousedown', e => { if (blokujKlik || gest?.typ === 'drut' || gest?.typ === 'widok') e.preventDefault(); });
+plansza.addEventListener('mousedown', e => { if (blokujKlik || gest?.typ === 'drut' || gest?.typ === 'widok' || gest?.typ === 'grupa') e.preventDefault(); });
 plansza.addEventListener('click', e => { if (blokujKlik) { e.preventDefault(); e.stopPropagation(); } }, true);
 addEventListener('pointermove', e => {
   if (!palce.has(e.pointerId)) return;
@@ -921,11 +921,11 @@ addEventListener('pointermove', e => {
   if (!gest.ruch) {
     if (Math.hypot(dx, dy) < PROG_RUCHU) return;
     gest.ruch = true; blokujKlik = true; document.body.classList.add('ciagnie');
-    if (gest.typ === 'karta') { document.activeElement?.blur?.(); getSelection()?.removeAllRanges(); gest.przed = migawka(); }
+    if (gest.razem) { document.activeElement?.blur?.(); getSelection()?.removeAllRanges(); gest.przed = migawka(); }
   }
   if (gest.typ === 'widok') { widok.x = gest.ox + dx; widok.y = gest.oy + dy; ustawWidok(); return; }
-  const n = chmurka(gest.id); n.x = gest.ox + dx / widok.zoom; n.y = gest.oy + dy / widok.zoom;
-  ustawMiejsce(n); linieObok(n.id); rysujTla();
+  for (const { id, ox, oy } of gest.razem) { const n = chmurka(id); n.x = ox + dx / widok.zoom; n.y = oy + dy / widok.zoom; ustawMiejsce(n); }
+  linieObok(...gest.razem.map(o => o.id)); rysujTla();
 });
 function pusc(e, przerwane) {
   if (!palce.delete(e.pointerId) || !gest) return;
@@ -935,14 +935,14 @@ function pusc(e, przerwane) {
   if (przerwane) return;
   if (g.typ === 'karta' && !g.ruch && karty.get(g.id)?.classList.contains('mala')) podejrzyj(g.id);   // klikniecie w zmniejszone = caly tekst
   if (g.typ === 'drut') { const cel = document.elementFromPoint(e.clientX, e.clientY)?.closest('.chmurka'); if (cel) polacz(g.id, cel.dataset.id); blokujKlik = true; }
-  if (g.typ === 'widok' && !g.ruch) {   // dwa szybkie klikniecia (albo dotkniecia) = nowa chmurka
+  if ((g.typ === 'widok' || g.typ === 'grupa') && !g.ruch) {   // dwa szybkie klikniecia (albo dotkniecia) = nowa chmurka
     const teraz = e.timeStamp;
     if (ostatniTap && teraz - ostatniTap.t < 400 && Math.hypot(e.clientX - ostatniTap.x, e.clientY - ostatniTap.y) < 30) {
       ostatniTap = null; const m = naMape(e.clientX, e.clientY), dotyk = e.pointerType !== 'mouse';
       setTimeout(() => dodajChmurke(m.x - 50, m.y - 14), dotyk ? 30 : 0);
     } else {
       ostatniTap = { t: teraz, x: e.clientX, y: e.clientY };
-      if (g.tlo && !laczenie.tryb) setTimeout(() => nazwijGrupe(+g.tlo), e.pointerType !== 'mouse' ? 30 : 0);   // klikniecie w tlo grupy = nazwa
+      if (g.typ === 'grupa') setTimeout(() => nazwijGrupe(tla.findIndex(o => o.some(({ n }) => n.id === g.razem[0].id))), e.pointerType !== 'mouse' ? 30 : 0);   // klikniecie w tlo grupy = nazwa
     }
   } else ostatniTap = null;
 }
