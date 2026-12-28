@@ -50,25 +50,32 @@
              background: radial-gradient(circle, var(--kropka) 1px, transparent 1px) 0 0 / 30px 30px; }
   .ciagnie #plansza, .ciagnie #plansza * { cursor: grabbing !important; -webkit-user-select: none !important; user-select: none !important; }
   #swiat { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
-  #linie { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; }
-  #linie .widoczna { fill: none; stroke: var(--linia); stroke-width: 2.5; pointer-events: none; }
-  #linie .lapka { fill: none; stroke: transparent; stroke-width: 18; pointer-events: stroke; cursor: pointer; }
-  #linie g:hover .widoczna, #linie g.wybrana .widoczna { stroke: #ef4444; }
+  .nici { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; }
+  #linie { z-index: 1; pointer-events: none; }
+  #chmurki { position: relative; z-index: 0; isolation: isolate; }
+  #linie .widoczna { fill: none; stroke: var(--linia); stroke-width: 2.5; stroke-linejoin: round; }
+  #linie .widoczna.nad, #linie .widoczna.wybrana { stroke: #ef4444; }
+  .lapka { fill: none; stroke: transparent; stroke-width: 18; pointer-events: stroke; cursor: pointer; }
   #drut { fill: none; stroke: #38bdf8; stroke-width: 3; stroke-dasharray: 6 6; pointer-events: none; }
   #usun-linie { position: absolute; z-index: 5; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: #ef4444; color: #fff;
                 display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
   [hidden] { display: none !important; }
 
-  .chmurka { position: absolute; left: 0; top: 0; width: 280px; background: var(--karta); border: 2px solid var(--kolor); border-radius: 16px;
+  .chmurka { position: absolute; left: 0; top: 0; background: var(--karta); border: 2px solid var(--kolor); border-radius: 16px;
              box-shadow: 0 4px 10px rgba(15,23,42,.12); touch-action: none; }
+  .zwin { width: 26px; height: 26px; display: none; align-items: center; justify-content: center; flex: none; color: var(--cichy); border-radius: 6px; }
+  .zwin:hover { color: #0ea5e9; } .duza .zwin { display: flex; } .mala .zwin svg { transform: rotate(180deg); }
+  .mala .opis { max-height: 37px; -webkit-mask-image: linear-gradient(#000 50%, transparent); mask-image: linear-gradient(#000 50%, transparent); }
+  .mala .zdjecia { display: flex; height: 40px; overflow: hidden; } .mala .foto img { width: auto; height: 40px; } .mala .foto button { display: none; }
+  .podgladane #chmurki { z-index: 2; }
   .chmurka.zrodlo { box-shadow: 0 0 0 4px #38bdf8; }
   .k-sky { --kolor: #0ea5e9; } .k-emerald { --kolor: #10b981; } .k-purple { --kolor: #a855f7; } .k-amber { --kolor: #f59e0b; } .k-rose { --kolor: #f43f5e; }
-  .gorka { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--brzeg); background: var(--naglowek); border-radius: 14px 14px 0 0; }
-  .nazwa, .opis { width: 100%; background: transparent; border: 0; outline: 0; padding: 2px 0; border-radius: 4px; }
+  .gorka { display: flex; align-items: center; gap: 2px; padding: 1px 4px 1px 10px; background: var(--naglowek); border-radius: 14px 14px 0 0; }
+  .nazwa, .opis { width: 100%; background: transparent; border: 0; outline: 0; padding: 0; border-radius: 4px; }
   .nazwa { font-size: 14px; font-weight: 700; text-overflow: ellipsis; }
-  .opis { display: block; font-size: 13px; line-height: 1.4; color: var(--opis); resize: none; overflow: hidden; min-height: 40px; }
+  .opis { display: block; font-size: 13px; line-height: 1.4; color: var(--opis); resize: none; overflow: hidden; }
   .nazwa:focus, .opis:focus { box-shadow: 0 0 0 2px rgba(14,165,233,.45); }
-  .srodek { padding: 10px 12px 8px; display: flex; flex-direction: column; gap: 8px; }
+  .srodek { padding: 4px 10px 8px; display: flex; flex-direction: column; gap: 6px; }
   .paleta { position: relative; display: flex; }
   .kropka { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; }
   .kropka::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--kolor); }
@@ -85,12 +92,12 @@
   .foto .brak { font-size: 12px; color: #dc2626; padding: 12px; border: 1px dashed currentColor; border-radius: 8px; }
   .foto button { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%; background: #ef4444; color: #fff; display: flex; align-items: center; justify-content: center; opacity: 0; }
   .foto:hover button, .foto button:focus-visible { opacity: 1; }
-  .dodaj-foto { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; font-size: 12px; color: var(--cichy); padding: 5px 6px; border-radius: 6px; cursor: pointer; }
-  .dodaj-foto:hover { background: var(--guzik); }
+  .dodaj-foto { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; flex: none; color: var(--cichy); border-radius: 6px; cursor: pointer; }
+  .dodaj-foto:hover { color: #0ea5e9; }
   .uchwyt { position: absolute; bottom: -14px; left: 50%; margin-left: -14px; width: 28px; height: 28px; border-radius: 50%; background: #0ea5e9; color: #fff;
             display: flex; align-items: center; justify-content: center; cursor: crosshair; opacity: 0; box-shadow: 0 2px 6px rgba(0,0,0,.25); touch-action: none; }
   .chmurka:hover .uchwyt { opacity: 1; }
-  @media (hover: none) { .uchwyt, .foto button { opacity: 1; } }
+  @media (hover: none) { .uchwyt, .foto button { opacity: 1; } .kropka, .usun, .dodaj-foto, .zwin { width: 32px; height: 32px; } }
 
   #podglad { position: fixed; inset: 0; z-index: 50; background: rgba(2,6,23,.88); display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
   #podglad img { max-width: 96vw; max-height: 94vh; object-fit: contain; }
@@ -137,13 +144,14 @@
 
 <main id="plansza">
   <div id="swiat">
-    <svg id="linie" aria-hidden="true">
+    <svg id="lapki" class="nici" aria-hidden="true"></svg>
+    <div id="chmurki"></div>
+    <svg id="linie" class="nici" aria-hidden="true">
       <defs><marker id="grot" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
         <path d="M0 0 L10 5 L0 10 z" fill="#0ea5e9"/></marker></defs>
       <g id="grupa-linii"></g>
       <path id="drut" hidden></path>
     </svg>
-    <div id="chmurki"></div>
     <button id="usun-linie" title="Usuń połączenie" aria-label="Usuń połączenie" data-ik="x" hidden></button>
   </div>
 </main>
@@ -179,6 +187,7 @@ const IKONY = {
   plus: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/>',
   reset: '<path d="M3 12a9 9 0 1 0 9-9 9.7 9.7 0 0 0-6.7 2.7L3 8"/><path d="M3 3v5h5"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  zwin: '<path d="m18 15-6-6-6 6"/>',
   krzyz: '<path d="M5 12h14M12 5v14"/>',
   zdjecie: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3-3L6 21"/>'
 };
@@ -188,7 +197,7 @@ document.querySelectorAll('[data-ik]').forEach(e => e.insertAdjacentHTML('afterb
 const KOLORY = ['sky', 'emerald', 'purple', 'amber', 'rose'];
 const NAZWY_KOLOROW = ['niebieski', 'zielony', 'fioletowy', 'żółty', 'czerwony'];
 const ZOOM_MIN = 0.2, ZOOM_MAX = 3, PROG_RUCHU = 5;
-const plansza = $('plansza'), swiat = $('swiat'), chmurki = $('chmurki'), grupaLinii = $('grupa-linii'), drut = $('drut');
+const plansza = $('plansza'), swiat = $('swiat'), chmurki = $('chmurki'), grupaLinii = $('grupa-linii'), lapki = $('lapki'), drut = $('drut');
 
 let mapa = { nodes: [], connections: [] };   // zdjecia w chmurce = numery, same obrazy w "foto"
 const foto = new Map();
@@ -369,26 +378,51 @@ function ukryjDymek() { $('dymek').hidden = true; }
 
 /* ---------- rysowanie ---------- */
 const obserwator = new ResizeObserver(wpisy => {
-  for (const w of wpisy) { const id = w.target.dataset.id; if (karty.has(id)) { rozmiary.set(id, { w: w.target.offsetWidth, h: w.target.offsetHeight }); } }
+  for (const w of wpisy) { const id = w.target.dataset.id; if (karty.has(id) && id !== podgladane) { rozmiary.set(id, { w: w.target.offsetWidth, h: w.target.offsetHeight }); } }
   linieWszystkie();
 });
 function zrob(tag, klasa, html) { const e = document.createElement(tag); if (klasa) e.className = klasa; if (html) e.innerHTML = html; return e; }
 function nowaKarta(n) {
   const e = zrob('div', 'chmurka', `
-    <div class="gorka"><input class="nazwa" type="text" placeholder="Nazwa chmurki..." aria-label="Nazwa chmurki">
+    <div class="gorka"><input class="nazwa" type="text" placeholder="Nazwa" aria-label="Nazwa chmurki">
+      <button class="zwin" data-co="zwin" title="Zmniejsz albo rozwiń okienko" aria-label="Zmniejsz albo rozwiń okienko">${ik('zwin')}</button>
+      <label class="dodaj-foto" title="Dodaj zdjęcia" aria-label="Dodaj zdjęcia">${ik('zdjecie')}<input type="file" accept="image/*" multiple hidden></label>
       <div class="paleta"><button class="kropka" data-co="paleta" title="Kolor" aria-label="Zmień kolor"></button>
         <div class="kolorki">${KOLORY.map((k, i) => `<button class="kropka k-${k}" data-co="kolor" data-kolor="${k}" title="${NAZWY_KOLOROW[i]}" aria-label="Kolor ${NAZWY_KOLOROW[i]}"></button>`).join('')}</div></div>
       <button class="usun" data-co="usun" title="Usuń chmurkę" aria-label="Usuń chmurkę">${ik('x')}</button></div>
-    <div class="srodek"><textarea class="opis" rows="2" placeholder="Opis..." aria-label="Opis"></textarea><div class="zdjecia"></div>
-      <label class="dodaj-foto" title="Dodaj zdjęcia">${ik('zdjecie')}<span>Zdjęcie</span><input type="file" accept="image/*" multiple hidden></label></div>
+    <div class="srodek"><textarea class="opis" rows="1" placeholder="Opis..." aria-label="Opis"></textarea><div class="zdjecia"></div></div>
     <div class="uchwyt" title="Przeciągnij, aby połączyć">${ik('krzyz')}</div>`);
   e.dataset.id = n.id;
   karty.set(n.id, e); chmurki.append(e); obserwator.observe(e);
   return e;
 }
 const ustawMiejsce = n => { karty.get(n.id).style.transform = `translate(${n.x}px, ${n.y}px)`; };
-function wysokoscOpisu(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
+/* Okienko ma rozmiar tekstu: szerokosc wedlug nazwy i najdluzszej linii opisu (do granicy), potem rosnie w dol. */
+const NAJSZERSZE = 340, SZEROKOSC_MALEGO = 280, DWIE_LINIE = 40, ZE_ZDJECIEM = 240, IKONKA = matchMedia('(hover: none)').matches ? 32 : 26, miarka = document.createElement('canvas').getContext('2d');
+let podgladane = null;   // zmniejszone okienko, ktore na chwile pokazuje caly tekst
+function szerokoscTekstu(pole, linie) {
+  miarka.font = getComputedStyle(pole).font; return Math.max(...linie.map(l => miarka.measureText(l).width));
+}
+function dopasujRozmiar(e, n) {
+  const nazwa = e.querySelector('.nazwa'), opis = e.querySelector('.opis');
+  const naNazwe = szerokoscTekstu(nazwa, [n.title || nazwa.placeholder]) + 28, naOpis = szerokoscTekstu(opis, (n.description || opis.placeholder).split('\n')) + 28;
+  const ustaw = (granica, ikonek) => {
+    e.style.width = Math.ceil(Math.min(granica, Math.max(naNazwe + ikonek * IKONKA, naOpis, n.images.length ? ZE_ZDJECIEM : 0))) + 'px';
+    opis.style.height = 'auto'; opis.style.height = opis.scrollHeight + 'px'; return opis.scrollHeight > DWIE_LINIE || n.images.length > 0;
+  };
+  e.classList.remove('mala'); const duza = ustaw(NAJSZERSZE, 3), mala = duza && !!n.zwiniete && podgladane !== n.id;
+  if (duza) ustaw(mala ? SZEROKOSC_MALEGO : NAJSZERSZE, 4);
+  e.classList.toggle('duza', duza); e.classList.toggle('mala', mala); if (mala) opis.scrollTop = 0;
+}
+function podejrzyj(id) {   // sznureczki sie wtedy nie ruszaja, okienko wychodzi na chwile na wierzch
+  if (podgladane === id) return;
+  const stare = podgladane; podgladane = id; document.body.classList.toggle('podgladane', !!id);
+  for (const i of [stare, id]) { const n = i && chmurka(i), e = n && karty.get(i); if (e) dopasujRozmiar(e, n); }
+  if (id) naWierzch(id);
+  if (stare && karty.has(stare)) { const e = karty.get(stare); rozmiary.set(stare, { w: e.offsetWidth, h: e.offsetHeight }); linieWszystkie(); }
+}
 function rysuj() {
+  if (podgladane && !chmurka(podgladane)?.zwiniete) { podgladane = null; document.body.classList.remove('podgladane'); }
   const sa = new Set(mapa.nodes.map(n => n.id));
   for (const [id, e] of karty) if (!sa.has(id)) { obserwator.unobserve(e); e.remove(); karty.delete(id); rozmiary.delete(id); }
   for (const n of mapa.nodes) {
@@ -397,7 +431,8 @@ function rysuj() {
     KOLORY.forEach(k => e.classList.toggle('k-' + k, k === n.color));
     e.classList.toggle('zrodlo', laczenie.zrodlo === n.id);
     if (nazwa.value !== n.title) nazwa.value = n.title;
-    if (opis.value !== n.description || !opis.style.height) { opis.value = n.description; wysokoscOpisu(opis); }
+    if (opis.value !== n.description) opis.value = n.description;
+    const tekst = n.title + '\0' + n.description + '\0' + !n.images.length + !!n.zwiniete; if (e.dataset.tekst !== tekst) { e.dataset.tekst = tekst; dopasujRozmiar(e, n); }
     const klucz = n.images.join(), z = e.querySelector('.zdjecia');
     if (z.dataset.klucz !== klucz) {
       z.dataset.klucz = klucz; z.replaceChildren(); z.classList.toggle('wiele', n.images.length > 1);
@@ -410,45 +445,146 @@ function rysuj() {
       });
     }
   }
-  for (const n of mapa.nodes) { const e = karty.get(n.id); rozmiary.set(n.id, { w: e.offsetWidth, h: e.offsetHeight }); }
+  for (const n of mapa.nodes) { const e = karty.get(n.id); if (n.id !== podgladane) rozmiary.set(n.id, { w: e.offsetWidth, h: e.offsetHeight }); }
   linieWszystkie(); guzikiCofania();
 }
 const prostokat = id => { const n = chmurka(id), r = rozmiary.get(id); return n && r ? { x: n.x, y: n.y, w: r.w, h: r.h } : null; };
-function trasa(a, b) {   // od brzegu do brzegu, grot konczy sie na brzegu chmurki
-  const ax = a.x + a.w / 2, ay = a.y + a.h / 2, bx = b.x + b.w / 2, by = b.y + b.h / 2, dx = bx - ax, dy = by - ay;
-  const poziomo = Math.abs(dx) - (a.w + b.w) / 2 >= Math.abs(dy) - (a.h + b.h) / 2, s = Math.sign(poziomo ? dx : dy) || 1;
-  const p = poziomo ? [ax + s * a.w / 2, ay] : [ax, ay + s * a.h / 2], q = poziomo ? [bx - s * b.w / 2, by] : [bx, by - s * b.h / 2];
-  const os = poziomo ? 0 : 1, luz = (q[os] - p[os]) * s;
-  if (luz > 16) q[os] -= s * 12;
-  const z = Math.max(luz / 2, 0) * s, c1 = [...p], c2 = [...q]; c1[os] += z; c2[os] -= z;
-  return { d: `M${p} C${c1} ${c2} ${q}`, mx: (p[0] + 3 * c1[0] + 3 * c2[0] + q[0]) / 8, my: (p[1] + 3 * c1[1] + 3 * c2[1] + q[1]) / 8 };
+/* Sznureczek sam wybiera boki (gora, dol, lewo, prawo) wedlug tego, gdzie stoi drugie okienko, i idzie lagodnym lukiem.
+   Gdy na luku stoi inne okienko, probuje innych lukow: z innych bokow i mocniej wygietych. Dopiero gdy zaden nie przechodzi,
+   szuka drogi miedzy okienkami (najkrotszej, z mala liczba zakretow) i zaokragla ja, ile sie da. */
+const GROT = 12, KOSZT_ZAKRETU = 40, KOSZT_INNEGO_BOKU = 60;
+const naDrodze = (p, q, r, m) => Math.min(p[0], q[0]) < r.x + r.w + m && Math.max(p[0], q[0]) > r.x - m && Math.min(p[1], q[1]) < r.y + r.h + m && Math.max(p[1], q[1]) > r.y - m;
+const trafia = (punkty, r, m) => punkty.some((p, i) => i && naDrodze(punkty[i - 1], p, r, m));
+function boki(a, b) {   // ktorym bokiem wyjsc z "a" i wejsc do "b"
+  const dx = b.x + b.w / 2 - a.x - a.w / 2, dy = b.y + b.h / 2 - a.y - a.h / 2;
+  return Math.abs(dx) - (a.w + b.w) / 2 >= Math.abs(dy) - (a.h + b.h) / 2 ? (dx < 0 ? ['lewo', 'prawo'] : ['prawo', 'lewo']) : (dy < 0 ? ['gora', 'dol'] : ['dol', 'gora']);
+}
+const KIERUNKI = { prawo: [1, 0], lewo: [-1, 0], dol: [0, 1], gora: [0, -1] };
+const naBrzegu = (r, bok, dalej = 0) => { const [x, y] = KIERUNKI[bok]; return [r.x + r.w / 2 + x * (r.w / 2 + dalej), r.y + r.h / 2 + y * (r.h / 2 + dalej)]; };
+function luk(a, b, ba, bb, sila) {
+  const p = naBrzegu(a, ba), q = naBrzegu(b, bb), ka = KIERUNKI[ba], kb = KIERUNKI[bb], naWprost = ka[0] === -kb[0] && ka[1] === -kb[1], os = ka[0] ? 0 : 1;
+  const luz = (q[os] - p[os]) * ka[os], grot = naWprost && luz <= GROT + 4 ? 0 : GROT;   // okienka prawie sie stykaja: nie ma miejsca na grot
+  q[0] += kb[0] * grot; q[1] += kb[1] * grot;
+  const z = naWprost && !sila ? Math.max((q[os] - p[os]) * ka[os] / 2, 0) : Math.min(420, Math.max(30, Math.hypot(q[0] - p[0], q[1] - p[1]) * sila));
+  const c1 = [p[0] + ka[0] * z, p[1] + ka[1] * z], c2 = [q[0] + kb[0] * z, q[1] + kb[1] * z], punkty = [];
+  for (let i = 0; i <= 24; i++) { const t = i / 24, u = 1 - t; punkty.push([0, 1].map(j => u * u * u * p[j] + 3 * u * u * t * c1[j] + 3 * u * t * t * c2[j] + t * t * t * q[j])); }
+  return { d: `M${p} C${c1} ${c2} ${q}`, punkty, srodek: punkty[12] };
+}
+function innyLuk(a, b, inne) {   // najkrotszy luk, ktory nie zaczepia o zadne okienko, takze o te dwa, ktore laczy
+  const x1 = Math.min(a.x, b.x) - 450, x2 = Math.max(a.x + a.w, b.x + b.w) + 450, y1 = Math.min(a.y, b.y) - 450, y2 = Math.max(a.y + a.h, b.y + b.h) + 450;
+  const blisko = inne.filter(r => r.x < x2 && r.x + r.w > x1 && r.y < y2 && r.y + r.h > y1);
+  const [wa, wb] = boki(a, b), prosto = Math.hypot(b.x + b.w / 2 - a.x - a.w / 2, b.y + b.h / 2 - a.y - a.h / 2); let naj = null, ile = prosto * 1.7 + 250;
+  for (const ba in KIERUNKI) for (const bb in KIERUNKI) for (const sila of [0.15, 0.25, 0.4, 0.7, 1.1]) {
+    let c = (ba === wa ? 0 : KOSZT_INNEGO_BOKU) + (bb === wb ? 0 : KOSZT_INNEGO_BOKU) + sila * 40;
+    const p = naBrzegu(a, ba), q = naBrzegu(b, bb, GROT); if (c + Math.hypot(q[0] - p[0], q[1] - p[1]) >= ile) break;   // krotszy juz znaleziony
+    const l = luk(a, b, ba, bb, sila), t = l.punkty;
+    for (let i = 1; i < t.length; i++) c += Math.hypot(t[i][0] - t[i - 1][0], t[i][1] - t[i - 1][1]);
+    if (c < ile && !trafia(t.slice(1), a, 0) && !trafia(t, b, 0) && !blisko.some(r => trafia(t, r, 8))) { ile = c; naj = l; }
+  }
+  return naj;
+}
+function szukajDrogi(a, b, m, omin) {   // z dowolnego boku "a" do dowolnego boku "b"; wlasciwe boki maja pierwszenstwo
+  const [ba, bb] = boki(a, b), rosnaco = t => [...new Set(t)].sort((x, y) => x - y), nazwy = Object.keys(KIERUNKI), mb = Math.max(m, m < 8 ? GROT + 6 : GROT + 14);
+  const wyjscia = nazwy.map(k => ({ k, p: naBrzegu(a, k, m), kara: k === ba ? 0 : KOSZT_INNEGO_BOKU })), wejscia = nazwy.map(k => ({ k, p: naBrzegu(b, k, mb), kara: k === bb ? 0 : KOSZT_INNEGO_BOKU }));
+  const konce = [...wyjscia, ...wejscia].map(w => w.p);
+  const xs = rosnaco([...konce.map(p => p[0]), ...omin.flatMap(r => [r.x - m, r.x + r.w + m])]), ys = rosnaco([...konce.map(p => p[1]), ...omin.flatMap(r => [r.y - m, r.y + r.h + m])]);
+  const W = xs.length, META = W * ys.length * 2, koszt = new Float64Array(META + 1).fill(Infinity), skad = new Int32Array(META + 1).fill(-1), kopiec = [];
+  const wloz = (c, n) => { let i = kopiec.push([c, n]) - 1; while (i) { const r = (i - 1) >> 1; if (kopiec[r][0] <= c) break; [kopiec[i], kopiec[r]] = [kopiec[r], kopiec[i]]; i = r; } };
+  const wyjmij = () => {
+    const w = kopiec[0], o = kopiec.pop(); if (!kopiec.length) return w; kopiec[0] = o;
+    for (let i = 0; ;) { let d = 2 * i + 1; if (d >= kopiec.length) return w; if (d + 1 < kopiec.length && kopiec[d + 1][0] < kopiec[d][0]) d++; if (kopiec[i][0] <= kopiec[d][0]) return w; [kopiec[i], kopiec[d]] = [kopiec[d], kopiec[i]]; i = d; }
+  };
+  const popraw = (n, c, z) => { if (c < koszt[n] - 1e-9) { koszt[n] = c; skad[n] = z; wloz(c, n); } };
+  const pole = p => ys.indexOf(p[1]) * W + xs.indexOf(p[0]), pionowo = k => KIERUNKI[k][1] ? 1 : 0;   // stan = pole * 2 + (1, gdy jade w pionie)
+  const start = new Map(), cel = new Map();
+  for (const w of wyjscia) if (!omin.some(r => r !== a && naDrodze(naBrzegu(a, w.k, 1), w.p, r, m - 1))) { const n = pole(w.p) * 2 + pionowo(w.k); start.set(n, w); popraw(n, w.kara, -1); }
+  for (const w of wejscia) if (!omin.some(r => r !== b && naDrodze(naBrzegu(b, w.k, 1), w.p, r, m - 1))) cel.set(pole(w.p) * 2 + pionowo(w.k), w);
+  while (kopiec.length) {
+    const [c, n] = wyjmij(); if (c > koszt[n]) continue;
+    if (n === META) {
+      const droga = []; let i = skad[META]; droga.push(naBrzegu(b, cel.get(i).k)); let ost = i;
+      for (; i !== -1; i = skad[i]) { droga.push([xs[(i >> 1) % W], ys[((i >> 1) / W) | 0]]); ost = i; }
+      droga.push(naBrzegu(a, start.get(ost).k)); return droga.reverse();
+    }
+    if (cel.has(n)) popraw(META, c + mb + cel.get(n).kara, n);
+    popraw(n ^ 1, c + KOSZT_ZAKRETU, n);
+    const pion = n & 1, x = (n >> 1) % W, y = ((n >> 1) / W) | 0;
+    for (const zn of [1, -1]) {
+      const nx = pion ? x : x + zn, ny = pion ? y + zn : y; if (nx < 0 || ny < 0 || nx >= W || ny >= ys.length) continue;
+      const p = [xs[x], ys[y]], q = [xs[nx], ys[ny]];
+      if (!omin.some(r => naDrodze(p, q, r, m - 1))) popraw((ny * W + nx) * 2 + pion, c + Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]), n);
+    }
+  }
+  return null;
+}
+const bezZbednych = t => t.filter((p, i) => !i || p[0] !== t[i - 1][0] || p[1] !== t[i - 1][1]).filter((p, i, t) => !i || i === t.length - 1 || !((t[i - 1][0] === p[0] && p[0] === t[i + 1][0]) || (t[i - 1][1] === p[1] && p[1] === t[i + 1][1])));
+function dlugosc(t) { return t.reduce((s, p, i) => i ? s + Math.abs(p[0] - t[i - 1][0]) + Math.abs(p[1] - t[i - 1][1]) : 0, 0) + t.length * KOSZT_ZAKRETU; }
+function trasa(a, b, inne, nr) {
+  const l = luk(a, b, ...boki(a, b), 0); if (!inne.some(r => trafia(l.punkty, r, 5))) return { ...l, omija: false };
+  const inny = innyLuk(a, b, inne); if (inny) return { ...inny, omija: true };
+  const prosto = Math.abs(b.x + b.w / 2 - a.x - a.w / 2) + Math.abs(b.y + b.h / 2 - a.y - a.h / 2); let naj = null, ile = Infinity;
+  for (const m of [14 + nr % 5 * 5, 6 + nr % 5 * 2, 3]) {   // rozne okienka maja sznureczki w troche innej odleglosci, zeby sie nie zlewaly
+    const omin = [a, b];
+    for (let proba = 0; proba < 60; proba++) {
+      const droga = szukajDrogi(a, b, m, omin); if (!droga) break;
+      const punkty = bezZbednych(droga), nowe = inne.filter(r => !omin.includes(r) && trafia(punkty, r, m - 1));
+      if (nowe.length) { omin.push(...nowe); continue; }
+      const d = dlugosc(punkty); if (d < ile * 0.8) { ile = d; naj = punkty; }
+      break;
+    }
+    if (ile < prosto * 1.25 + 4 * KOSZT_ZAKRETU) break;
+  }
+  if (!naj) return { ...l, omija: true };   // okienka stoja na sobie i przejscia nie ma: sznureczek idzie po wierzchu
+  const o = naj.length - 1; return { d: rysunek(naj, [a, b, ...inne]), punkty: naj, srodek: [0, 1].map(i => (naj[o][i] + naj[o - 1][i]) / 2), omija: true };
+}
+function rysunek(t, okienka) {   // droga z rogami zaokraglonymi tak mocno, jak pozwalaja okienka obok; konczy sie tam, gdzie zaczyna sie grot
+  const o = t.length - 1, dl = i => Math.abs(t[i][0] - t[i - 1][0]) + Math.abs(t[i][1] - t[i - 1][1]), k = [0, 1].map(i => t[o][i] - Math.sign(t[o][i] - t[o - 1][i]) * GROT); let d = 'M' + t[0];
+  for (let i = 1; i < o; i++) {
+    const [x, y] = t[i], w = t[i - 1], n = t[i + 1], ja = [Math.sign(w[0] - x), Math.sign(w[1] - y)], on = [Math.sign(n[0] - x), Math.sign(n[1] - y)];
+    let r = Math.max(0, Math.min(200, i === 1 ? dl(i) - 2 : dl(i) / 2, i === o - 1 ? dl(i + 1) - GROT - 2 : dl(i + 1) / 2)), p, q;
+    for (; ; r *= 0.75) {
+      p = [x + ja[0] * r, y + ja[1] * r]; q = [x + on[0] * r, y + on[1] * r]; if (r < 10) break;
+      const rog = Array.from({ length: 9 }, (_, j) => { const u = j / 8, v = 1 - u; return [0, 1].map(e => v * v * p[e] + 2 * v * u * t[i][e] + u * u * q[e]); });
+      if (!okienka.some(e => trafia(rog, e, 5))) break;
+    }
+    d += ` L${p} Q${x} ${y} ${q}`;
+  }
+  return d + ' L' + k;
 }
 const SVG = t => document.createElementNS('http://www.w3.org/2000/svg', t);
+let numery = new Map();   // ktore z kolei jest okienko, z ktorego wychodzi sznureczek
 function ustawLinie(c) {
   const a = prostokat(c.from), b = prostokat(c.to), l = linie.get(c.id);
   if (!a || !b || !l) return;
-  const t = trasa(a, b);
-  l.widoczna.setAttribute('d', t.d); l.lapka.setAttribute('d', t.d); l.mx = t.mx; l.my = t.my;
-  if (wybranaLinia === c.id) { $('usun-linie').style.left = t.mx + 'px'; $('usun-linie').style.top = t.my + 'px'; }
+  const inne = mapa.nodes.filter(n => n.id !== c.from && n.id !== c.to).map(n => prostokat(n.id)).filter(Boolean);
+  const t = trasa(a, b, inne, numery.get(c.from) || 0);
+  l.widoczna.setAttribute('d', t.d); l.lapka.setAttribute('d', t.d); l.punkty = t.punkty; l.omija = t.omija; [l.mx, l.my] = t.srodek;
+  if (wybranaLinia === c.id) { $('usun-linie').style.left = l.mx + 'px'; $('usun-linie').style.top = l.my + 'px'; }
 }
 let wybranaLinia = null;
 function linieWszystkie() {
   const sa = new Set(mapa.connections.map(c => c.id));
-  for (const [id, l] of linie) if (!sa.has(id)) { l.g.remove(); linie.delete(id); if (wybranaLinia === id) wybierzLinie(null); }
+  for (const [id, l] of linie) if (!sa.has(id)) { l.widoczna.remove(); l.lapka.remove(); linie.delete(id); if (wybranaLinia === id) wybierzLinie(null); }
+  numery = new Map([...new Set(mapa.connections.map(c => c.from))].map((id, i) => [id, i]));
   for (const c of mapa.connections) {
     if (!linie.has(c.id)) {
-      const g = SVG('g'), widoczna = SVG('path'), lapka = SVG('path');
+      const widoczna = SVG('path'), lapka = SVG('path');
       widoczna.setAttribute('class', 'widoczna'); widoczna.setAttribute('marker-end', 'url(#grot)');
       lapka.setAttribute('class', 'lapka'); lapka.dataset.linia = c.id;
-      g.append(widoczna, lapka); grupaLinii.append(g); linie.set(c.id, { g, widoczna, lapka });
+      lapka.onpointerenter = () => widoczna.classList.add('nad'); lapka.onpointerleave = () => widoczna.classList.remove('nad');
+      grupaLinii.append(widoczna); lapki.append(lapka); linie.set(c.id, { widoczna, lapka });
     }
     ustawLinie(c);
   }
 }
+function linieObok(id) {   // w czasie przesuwania: sznureczki tego okienka i te, ktorym weszlo w droge
+  const r = prostokat(id);
+  for (const c of mapa.connections) { const l = linie.get(c.id); if (c.from === id || c.to === id || (l?.punkty && trafia(l.punkty, r, 14))) ustawLinie(c); }
+}
 function wybierzLinie(id) {
-  linie.get(wybranaLinia)?.g.classList.remove('wybrana'); wybranaLinia = id;
+  linie.get(wybranaLinia)?.widoczna.classList.remove('wybrana'); wybranaLinia = id;
   const l = linie.get(id), u = $('usun-linie'); u.hidden = !l;
-  if (l) { l.g.classList.add('wybrana'); u.style.left = l.mx + 'px'; u.style.top = l.my + 'px'; }
+  if (l) { l.widoczna.classList.add('wybrana'); u.style.left = l.mx + 'px'; u.style.top = l.my + 'px'; }
 }
 function usunLinie(id) { zmien(() => { mapa.connections = mapa.connections.filter(c => c.id !== id); }); dymek('Usunięto połączenie.', true); }
 
@@ -479,6 +615,7 @@ $('wiecej').onclick = () => powieksz(1.2, innerWidth / 2, innerHeight / 2);
 $('reset').onclick = () => doChmurek();
 plansza.addEventListener('wheel', e => {
   e.preventDefault();
+  const opis = e.target.closest('.mala .opis'); if (opis && !e.ctrlKey) { opis.scrollTop += Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY), 100) * 0.37; return; }   // zmniejszone okienko: kolko przewija tekst
   powieksz(Math.exp(-Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY) / 100, 1) * 0.12), e.clientX, e.clientY);
 }, { passive: false });
 
@@ -489,18 +626,18 @@ function dodajChmurke(x, y) {
   const p = karty.get(n.id).querySelector('.nazwa'); p.focus({ preventScroll: true }); p.select();
 }
 function wolneMiejsce(x, y) {   // najblizsze miejsce, gdzie nowa chmurka nie lezy na innej
-  const W = 280, H = 150, L = 24;
+  const W = 190, H = 66, L = 24;
   const zajete = (a, b) => mapa.nodes.some(n => { const r = prostokat(n.id); return a < r.x + r.w + L && a + W + L > r.x && b < r.y + r.h + L && b + H + L > r.y; });
   for (let k = 0; k < 60; k++) for (let i = -k; i <= k; i++) for (let j = -k; j <= k; j++)
     if (Math.max(Math.abs(i), Math.abs(j)) === k && !zajete(x + i * 80, y + j * 60)) return { x: x + i * 80, y: y + j * 60 };
   return { x, y };
 }
 $('dodaj').onclick = () => {
-  const s = naMape(innerWidth / 2, innerHeight / 2), m = wolneMiejsce(s.x - 140, s.y - 75);
+  const s = naMape(innerWidth / 2, innerHeight / 2), m = wolneMiejsce(s.x - 95, s.y - 33);
   dodajChmurke(m.x, m.y);
-  const lewo = widok.x + m.x * widok.zoom, gora = widok.y + m.y * widok.zoom, w = 280 * widok.zoom, h = 150 * widok.zoom, pasek = $('gora').offsetHeight + 24;
+  const lewo = widok.x + m.x * widok.zoom, gora = widok.y + m.y * widok.zoom, w = 190 * widok.zoom, h = 66 * widok.zoom, pasek = $('gora').offsetHeight + 24;
   if (lewo < 8 || lewo + w > innerWidth - 8 || gora < pasek || gora + h > innerHeight - 80) {
-    widok.x = innerWidth / 2 - (m.x + 140) * widok.zoom; widok.y = innerHeight / 2 - (m.y + 75) * widok.zoom; ustawWidok();
+    widok.x = innerWidth / 2 - (m.x + 95) * widok.zoom; widok.y = innerHeight / 2 - (m.y + 33) * widok.zoom; ustawWidok();
   }
 };
 
@@ -523,13 +660,17 @@ function wskazDoPolaczenia(id) {
   else { const z = laczenie.zrodlo; trybLaczenia(false); ukryjDymek(); polacz(z, id); }
 }
 
-chmurki.addEventListener('focusin', e => { if (e.target.matches('.nazwa, .opis')) przedTekstem = migawka(); });
+chmurki.addEventListener('focusin', e => {
+  if (!e.target.matches('.nazwa, .opis')) return;
+  przedTekstem = migawka(); const k = e.target.closest('.chmurka'); if (e.target.matches('.opis') && k.classList.contains('mala') && !gest) podejrzyj(k.dataset.id);
+});
 chmurki.addEventListener('focusout', e => { if (e.target.matches('.nazwa, .opis')) { zatwierdzTekst(); przedTekstem = null; } });
 chmurki.addEventListener('input', e => {
   const n = chmurka(e.target.closest('.chmurka')?.dataset.id); if (!n) return;
   if (e.target.matches('.nazwa')) n.title = e.target.value;
-  else if (e.target.matches('.opis')) { n.description = e.target.value; wysokoscOpisu(e.target); }
+  else if (e.target.matches('.opis')) n.description = e.target.value;
   else return;
+  dopasujRozmiar(karty.get(n.id), n);
   zapisz();
 });
 chmurki.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.nazwa')) e.target.blur(); });
@@ -550,6 +691,7 @@ chmurki.addEventListener('click', e => {
   const b = e.target.closest('[data-co]'), id = e.target.closest('.chmurka')?.dataset.id; if (!b || !id || blokujKlik) return;
   const n = chmurka(id), co = b.dataset.co;
   if (co === 'paleta') { const p = b.parentElement, byla = p.classList.contains('otwarta'); zamknijPalety(); p.classList.toggle('otwarta', !byla); naWierzch(id); }
+  if (co === 'zwin') { if (podgladane === id) podejrzyj(null); else zmien(() => { if (n.zwiniete) delete n.zwiniete; else n.zwiniete = true; }); }
   if (co === 'kolor') { zamknijPalety(); zmien(() => { n.color = b.dataset.kolor; }); }
   if (co === 'usun') { zmien(() => { mapa.nodes = mapa.nodes.filter(m => m.id !== id); mapa.connections = mapa.connections.filter(c => c.from !== id && c.to !== id); }); dymek('Usunięto chmurkę.', true); }
   if (co === 'usun-foto') { zmien(() => { n.images = n.images.filter(f => f !== b.dataset.foto); }); dymek('Usunięto zdjęcie.', true); }
@@ -581,7 +723,7 @@ async function zmniejsz(adres, plik) {   // male zdjecie zostaje bez zmian, duze
 const palce = new Map(); let gest = null, ostatniTap = null, blokujKlik = false;
 function rysujDrut(x, y) {
   const r = prostokat(gest.id), m = naMape(x, y);
-  drut.setAttribute('d', `M${r.x + r.w / 2} ${r.y + r.h / 2} L${m.x} ${m.y}`); drut.removeAttribute('hidden');
+  drut.setAttribute('d', `M${r.x + r.w / 2} ${r.y + r.h} L${m.x} ${m.y}`); drut.removeAttribute('hidden');
 }
 function koniecGestu() {
   if (gest?.typ === 'karta' && gest.ruch) { const n = chmurka(gest.id); n.x = Math.round(n.x); n.y = Math.round(n.y); if (migawka() !== gest.przed) { zapamietaj(gest.przed); rysuj(); zapisz(); } }
@@ -597,6 +739,7 @@ plansza.addEventListener('pointerdown', e => {
   if (palce.size > 2) return;
   const t = e.target, k = t.closest('.chmurka');
   if (!t.closest('.paleta')) zamknijPalety();
+  if (podgladane && k?.dataset.id !== podgladane) podejrzyj(null);
   if (!t.closest('#usun-linie, .lapka')) wybierzLinie(null);
   const g = { pid: e.pointerId, sx: e.clientX, sy: e.clientY, ruch: false };
   if (!k) {
@@ -635,7 +778,7 @@ addEventListener('pointermove', e => {
   }
   if (gest.typ === 'widok') { widok.x = gest.ox + dx; widok.y = gest.oy + dy; ustawWidok(); return; }
   const n = chmurka(gest.id); n.x = gest.ox + dx / widok.zoom; n.y = gest.oy + dy / widok.zoom;
-  ustawMiejsce(n); for (const c of mapa.connections) if (c.from === n.id || c.to === n.id) ustawLinie(c);
+  ustawMiejsce(n); linieObok(n.id);
 });
 function pusc(e, przerwane) {
   if (!palce.delete(e.pointerId) || !gest) return;
@@ -643,19 +786,20 @@ function pusc(e, przerwane) {
   if (gest.pid !== e.pointerId) return;
   const g = gest; koniecGestu();
   if (przerwane) return;
+  if (g.typ === 'karta' && !g.ruch && karty.get(g.id)?.classList.contains('mala')) podejrzyj(g.id);   // klikniecie w zmniejszone = caly tekst
   if (g.typ === 'drut') { const cel = document.elementFromPoint(e.clientX, e.clientY)?.closest('.chmurka'); if (cel) polacz(g.id, cel.dataset.id); blokujKlik = true; }
   if (g.typ === 'widok' && !g.ruch) {   // dwa szybkie klikniecia (albo dotkniecia) = nowa chmurka
     const teraz = e.timeStamp;
     if (ostatniTap && teraz - ostatniTap.t < 400 && Math.hypot(e.clientX - ostatniTap.x, e.clientY - ostatniTap.y) < 30) {
       ostatniTap = null; const m = naMape(e.clientX, e.clientY), dotyk = e.pointerType !== 'mouse';
-      setTimeout(() => dodajChmurke(m.x - 120, m.y - 22), dotyk ? 30 : 0);
+      setTimeout(() => dodajChmurke(m.x - 50, m.y - 14), dotyk ? 30 : 0);
     } else ostatniTap = { t: teraz, x: e.clientX, y: e.clientY };
   } else ostatniTap = null;
 }
 addEventListener('pointerup', e => pusc(e, false));
 addEventListener('pointercancel', e => pusc(e, true));
-grupaLinii.addEventListener('click', e => { const id = e.target.dataset.linia; if (id) wybierzLinie(id); });
-grupaLinii.addEventListener('contextmenu', e => { const id = e.target.dataset.linia; if (id) { e.preventDefault(); usunLinie(id); } });
+lapki.addEventListener('click', e => { const id = e.target.dataset.linia; if (id) wybierzLinie(id); });
+lapki.addEventListener('contextmenu', e => { const id = e.target.dataset.linia; if (id) { e.preventDefault(); usunLinie(id); } });
 $('usun-linie').onclick = () => { if (wybranaLinia) usunLinie(wybranaLinia); };
 
 /* ---------- guziki i klawisze ---------- */
@@ -663,7 +807,7 @@ $('cofnij').onclick = () => cofaj(histC, histP);
 $('ponow').onclick = () => cofaj(histP, histC);
 $('dymek').lastElementChild.onclick = () => cofaj(histC, histP);
 addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (!$('podglad').hidden) $('podglad').hidden = true; else if (laczenie.tryb) { trybLaczenia(false); ukryjDymek(); } zamknijPalety(); wybierzLinie(null); return; }
+  if (e.key === 'Escape') { if (!$('podglad').hidden) $('podglad').hidden = true; else if (laczenie.tryb) { trybLaczenia(false); ukryjDymek(); } zamknijPalety(); wybierzLinie(null); podejrzyj(null); return; }
   if (!(e.ctrlKey || e.metaKey) || e.target.matches?.('input, textarea')) return;
   const k = e.key.toLowerCase();
   if (k === 'z' && !e.shiftKey) { e.preventDefault(); cofaj(histC, histP); }
@@ -702,7 +846,7 @@ $('plik').onchange = async e => {
         if (typeof o !== 'string' || !o.startsWith('data:image/')) { zle++; continue; }
         try { const nr = nowyId('foto'); foto.set(nr, await zmniejsz(o)); images.push(nr); } catch { zle++; }
       }
-      nowa.nodes.push({ id, title: tekst(n.title), description: tekst(n.description), color: KOLORY.includes(n.color) ? n.color : 'sky', x: liczba(n.x), y: liczba(n.y), images });
+      nowa.nodes.push({ id, title: tekst(n.title), description: tekst(n.description), color: KOLORY.includes(n.color) ? n.color : 'sky', x: liczba(n.x), y: liczba(n.y), images, ...(n.zwiniete === true ? { zwiniete: true } : {}) });
     }
     for (const c of d.connections) if (sa.has(c.from) && sa.has(c.to) && c.from !== c.to) nowa.connections.push({ id: nowyId('linia'), from: c.from, to: c.to });
   } catch { dymek('To nie jest plik mapy myśli.'); return; }
