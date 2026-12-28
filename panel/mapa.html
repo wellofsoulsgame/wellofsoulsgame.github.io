@@ -60,6 +60,7 @@
   #chmurki { position: relative; z-index: 0; isolation: isolate; }
   #linie .widoczna { fill: none; stroke: var(--linia); stroke-width: 2.5; stroke-linejoin: round; }
   #linie .widoczna.nad { stroke-width: 4; } #linie .widoczna.wybrana { stroke-width: 5; }
+  #linie .sznur { stroke-linecap: round; } #linie .sznur.nad, #linie .sznur.wybrana { filter: drop-shadow(0 0 2.5px #38bdf8) drop-shadow(0 0 2.5px #38bdf8); }
   .lapka { fill: none; stroke: transparent; stroke-width: 18; pointer-events: stroke; cursor: pointer; }
   #drut { fill: none; stroke: #38bdf8; stroke-width: 3; stroke-dasharray: 6 6; pointer-events: none; }
   #pasek-linii { position: absolute; z-index: 5; transform: translate(-50%, -50%); display: flex; align-items: center; padding: 1px 4px; background: var(--karta); border: 1px solid var(--brzeg); border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
@@ -613,11 +614,11 @@ function luk(a, b, ba, bb, sila) {
   for (let i = 0; i <= 24; i++) { const t = i / 24, u = 1 - t; punkty.push([0, 1].map(j => u * u * u * p[j] + 3 * u * u * t * c1[j] + 3 * u * t * t * c2[j] + t * t * t * q[j])); }
   return { d: `M${p} C${c1} ${c2} ${q}`, punkty, srodek: punkty[12] };
 }
-function innyLuk(a, b, inne) {   // najkrotszy luk, ktory nie zaczepia o zadne okienko, takze o te dwa, ktore laczy
+function innyLuk(a, b, inne, wejscie) {   // najkrotszy luk, ktory nie zaczepia o zadne okienko, takze o te dwa, ktore laczy
   const x1 = Math.min(a.x, b.x) - 450, x2 = Math.max(a.x + a.w, b.x + b.w) + 450, y1 = Math.min(a.y, b.y) - 450, y2 = Math.max(a.y + a.h, b.y + b.h) + 450;
   const blisko = inne.filter(r => r.x < x2 && r.x + r.w > x1 && r.y < y2 && r.y + r.h > y1);
   const [wa, wb] = boki(a, b), prosto = Math.hypot(b.x + b.w / 2 - a.x - a.w / 2, b.y + b.h / 2 - a.y - a.h / 2); let naj = null, ile = prosto * 1.7 + 250;
-  for (const ba in KIERUNKI) for (const bb in KIERUNKI) for (const sila of [0.15, 0.25, 0.4, 0.7, 1.1]) {
+  for (const ba in KIERUNKI) for (const bb of wejscie ? [wejscie] : Object.keys(KIERUNKI)) for (const sila of [0.15, 0.25, 0.4, 0.7, 1.1]) {
     let c = (ba === wa ? 0 : KOSZT_INNEGO_BOKU) + (bb === wb ? 0 : KOSZT_INNEGO_BOKU) + sila * 40;
     const p = naBrzegu(a, ba), q = naBrzegu(b, bb, GROT); if (c + Math.hypot(q[0] - p[0], q[1] - p[1]) >= ile) break;   // krotszy juz znaleziony
     const l = luk(a, b, ba, bb, sila), t = l.punkty;
@@ -626,9 +627,9 @@ function innyLuk(a, b, inne) {   // najkrotszy luk, ktory nie zaczepia o zadne o
   }
   return naj;
 }
-function szukajDrogi(a, b, m, omin) {   // z dowolnego boku "a" do dowolnego boku "b"; wlasciwe boki maja pierwszenstwo
+function szukajDrogi(a, b, m, omin, wejscie) {   // z dowolnego boku "a" do dowolnego boku "b"; wlasciwe boki maja pierwszenstwo
   const [ba, bb] = boki(a, b), rosnaco = t => [...new Set(t)].sort((x, y) => x - y), nazwy = Object.keys(KIERUNKI), mb = Math.max(m, m < 8 ? GROT + 6 : GROT + 14);
-  const wyjscia = nazwy.map(k => ({ k, p: naBrzegu(a, k, m), kara: k === ba ? 0 : KOSZT_INNEGO_BOKU })), wejscia = nazwy.map(k => ({ k, p: naBrzegu(b, k, mb), kara: k === bb ? 0 : KOSZT_INNEGO_BOKU }));
+  const wyjscia = nazwy.map(k => ({ k, p: naBrzegu(a, k, m), kara: k === ba ? 0 : KOSZT_INNEGO_BOKU })), wejscia = (wejscie ? [wejscie] : nazwy).map(k => ({ k, p: naBrzegu(b, k, mb), kara: k === bb ? 0 : KOSZT_INNEGO_BOKU }));
   const konce = [...wyjscia, ...wejscia].map(w => w.p);
   const xs = rosnaco([...konce.map(p => p[0]), ...omin.flatMap(r => [r.x - m, r.x + r.w + m])]), ys = rosnaco([...konce.map(p => p[1]), ...omin.flatMap(r => [r.y - m, r.y + r.h + m])]);
   const W = xs.length, META = W * ys.length * 2, koszt = new Float64Array(META + 1).fill(Infinity), skad = new Int32Array(META + 1).fill(-1), kopiec = [];
@@ -662,14 +663,14 @@ function szukajDrogi(a, b, m, omin) {   // z dowolnego boku "a" do dowolnego bok
 }
 const bezZbednych = t => t.filter((p, i) => !i || p[0] !== t[i - 1][0] || p[1] !== t[i - 1][1]).filter((p, i, t) => !i || i === t.length - 1 || !((t[i - 1][0] === p[0] && p[0] === t[i + 1][0]) || (t[i - 1][1] === p[1] && p[1] === t[i + 1][1])));
 function dlugosc(t) { return t.reduce((s, p, i) => i ? s + Math.abs(p[0] - t[i - 1][0]) + Math.abs(p[1] - t[i - 1][1]) : 0, 0) + t.length * KOSZT_ZAKRETU; }
-function trasa(a, b, inne, nr) {
-  const l = luk(a, b, ...boki(a, b), 0); if (!inne.some(r => trafia(l.punkty, r, 5))) return { ...l, omija: false };
-  const inny = innyLuk(a, b, inne); if (inny) return { ...inny, omija: true };
+function trasa(a, b, inne, nr, wejscie) {   // wejscie = bok, ktorym trzeba wejsc do "b" (inaczej wybiera sam)
+  const [ba, bb] = boki(a, b), l = luk(a, b, ba, wejscie || bb, 0); if ((!wejscie || wejscie === bb) && !inne.some(r => trafia(l.punkty, r, 5))) return { ...l, omija: false };
+  const inny = innyLuk(a, b, inne, wejscie); if (inny) return { ...inny, omija: true };
   const prosto = Math.abs(b.x + b.w / 2 - a.x - a.w / 2) + Math.abs(b.y + b.h / 2 - a.y - a.h / 2); let naj = null, ile = Infinity;
   for (const m of [14 + nr % 5 * 5, 6 + nr % 5 * 2, 3]) {   // rozne okienka maja sznureczki w troche innej odleglosci, zeby sie nie zlewaly
     const omin = [a, b];
     for (let proba = 0; proba < 60; proba++) {
-      const droga = szukajDrogi(a, b, m, omin); if (!droga) break;
+      const droga = szukajDrogi(a, b, m, omin, wejscie); if (!droga) break;
       const punkty = bezZbednych(droga), nowe = inne.filter(r => !omin.includes(r) && trafia(punkty, r, m - 1));
       if (nowe.length) { omin.push(...nowe); continue; }
       const d = dlugosc(punkty); if (d < ile * 0.8) { ile = d; naj = punkty; }
@@ -708,38 +709,96 @@ function ustawLinie(c) {
   const a = prostokat(c.from), b = prostokat(c.to), l = linie.get(c.id);
   if (!a || !b || !l) return;
   const inne = mapa.nodes.filter(n => n.id !== c.from && n.id !== c.to).map(n => prostokat(n.id)).filter(Boolean);
-  const t = trasa(a, b, inne, numery.get(c.from) || 0);
-  l.widoczna.setAttribute('d', t.d); l.lapka.setAttribute('d', t.d); l.punkty = t.punkty; l.omija = t.omija; [l.mx, l.my] = t.srodek;
-  if (wybranaLinia === c.id) pasekLinii(l, c);
+  wstawTrase(c.id, trasa(a, b, inne, numery.get(c.from) || 0)); l.wiazka = '';
+}
+function wstawTrase(id, t) {
+  const l = linie.get(id); if (!l.kolory) l.widoczna.setAttribute('d', t.d);
+  l.lapka.setAttribute('d', t.d); l.punkty = t.punkty; [l.mx, l.my] = t.srodek;
+  if (wybranaLinia === id) pasekLinii(l);
+}
+/* Sznur: sznureczki z jednego okienka do kilku okienek tej samej grupy ida razem, a tuz przed grupa rozchodza sie na cienkie.
+   Miejsce rozejscia lezy przy tym boku grupy, z ktorego droga jest najkrotsza i najwiecej okienek jest widocznych na wprost. */
+const PRZECIW = { prawo: 'lewo', lewo: 'prawo', gora: 'dol', dol: 'gora' };
+function wiazki() {
+  const nr = new Map(), g = grupy(), w = new Map(); g.forEach((o, i) => o.forEach(({ n }) => nr.set(n.id, i)));
+  for (const c of mapa.connections) { const i = nr.get(c.to); if (i === undefined || nr.get(c.from) === i) continue; const k = c.from + '>' + i; if (!w.has(k)) w.set(k, { z: c.from, i, g: g[i], linie: [] }); w.get(k).linie.push(c); }
+  const wynik = [...w.values()].filter(o => o.linie.length > 1 && prostokat(o.z)), srodek = r => [r.x + r.w / 2, r.y + r.h / 2];
+  for (const o of wynik) {   // kilka sznurow do jednej grupy: kazdy rozchodzi sie w troche innym miejscu
+    const razem = wynik.filter(p => p.i === o.i), cele = razem.flatMap(p => p.linie.map(c => srodek(prostokat(c.to))));
+    o.gdzie = [0, 1].map(os => cele.reduce((s, c) => s + c[os], 0) / cele.length + (razem.slice().sort((p, q) => srodek(prostokat(p.z))[os] - srodek(prostokat(q.z))[os]).indexOf(o) - (razem.length - 1) / 2) * 26);
+    o.klucz = 's:' + o.linie.map(c => c.id).join();
+  }
+  return wynik;
+}
+function rozejscie(w) {
+  const a = prostokat(w.z), cele = w.linie.map(c => prostokat(c.to)), r = w.g.map(o => o.r), okna = mapa.nodes.map(n => prostokat(n.id)).filter(Boolean), dal = 25 + 45 * skalaGrupy(w.g);
+  const od = [Math.min(...r.map(p => p.x)), Math.min(...r.map(p => p.y))], do_ = [Math.max(...r.map(p => p.x + p.w)), Math.max(...r.map(p => p.y + p.h))], aOd = [a.x, a.y], aDo = [a.x + a.w, a.y + a.h]; let naj = null;
+  for (const bok in KIERUNKI) {
+    const k = KIERUNKI[bok], os = k[0] ? 0 : 1, brzeg = k[os] > 0 ? do_[os] : od[os], luz = k[os] > 0 ? aOd[os] - brzeg : brzeg - aDo[os], d = luz > 0 ? Math.min(dal, luz * 0.55) : dal; if (d < 16) continue;
+    const p = [0, 0]; p[os] = brzeg + k[os] * d; p[1 - os] = w.gdzie[1 - os];
+    if (okna.some(o => p[0] > o.x - 12 && p[0] < o.x + o.w + 12 && p[1] > o.y - 12 && p[1] < o.y + o.h + 12)) continue;
+    const punkt = { x: p[0], y: p[1], w: 0, h: 0 }, z = [Math.min(aDo[0], Math.max(aOd[0], p[0])), Math.min(aDo[1], Math.max(aOd[1], p[1]))];
+    let koszt = Math.hypot(p[0] - z[0], p[1] - z[1]) + (luz > 0 ? 0 : 160) + (okna.some(o => o.x !== a.x && trafia([z, p], o, 5)) ? 120 : 0);
+    const galezie = w.linie.map((c, i) => { const l = luk(punkt, cele[i], PRZECIW[bok], bok, 0), wolna = !okna.some(o => (o.x !== cele[i].x || o.y !== cele[i].y) && trafia(l.punkty, o, 4)); koszt += Math.hypot(cele[i].x + cele[i].w / 2 - p[0], cele[i].y + cele[i].h / 2 - p[1]) + (wolna ? 0 : 220); return wolna ? l : null; });
+    if (!naj || koszt < naj.koszt) naj = { koszt, bok, p, punkt, galezie };
+  }
+  return naj;
+}
+function ustawWiazke(w) {
+  const m = rozejscie(w), inne = (...bez) => mapa.nodes.filter(n => !bez.includes(n.id)).map(n => prostokat(n.id)).filter(Boolean), nr = numery.get(w.z) || 0;
+  if (!m) { usunSznur(w.klucz); for (const c of w.linie) { ustawLinie(c); linie.get(c.id).wiazka = w.klucz; } return; }   // grupa stoi tuz przy okienku: nie ma miejsca na sznur
+  if (!linie.has(w.klucz)) nowaLinia(w.klucz, true);
+  const l = linie.get(w.klucz), t = trasa(prostokat(w.z), m.punkt, inne(w.z), nr, m.bok);
+  l.czesci = w.linie.map(c => c.id); wstawTrase(w.klucz, { d: t.d + ' L' + m.p, punkty: [...t.punkty, m.p], srodek: t.srodek }); 
+  const k = KIERUNKI[m.bok], bokiem = c => { const r = prostokat(c.to); return (r.x + r.w / 2) * k[1] - (r.y + r.h / 2) * k[0]; };   // kolory w sznurze w tej kolejnosci, w jakiej sie rozejda
+  rysujSznur(l, w.linie.slice().sort((c, d) => bokiem(c) - bokiem(d)).map(c => c.color ? kolor(c.color) : ''));
+  w.linie.forEach((c, i) => { wstawTrase(c.id, m.galezie[i] || trasa(m.punkt, prostokat(c.to), inne(c.to), nr)); linie.get(c.id).wiazka = w.klucz; });
+}
+function rysujSznur(l, k) {   // rozne kolory leza w sznurze obok siebie, jak zyly w kablu
+  const kolory = [...new Set(k)], grubosc = Math.min(10, 3.5 + 1.3 * (k.length - 1)), pas = grubosc / kolory.length, d = l.lapka.getAttribute('d'); l.kolory = kolory;
+  while (l.widoczna.children.length > kolory.length) l.widoczna.lastChild.remove(); while (l.widoczna.children.length < kolory.length) l.widoczna.append(SVG('path'));
+  let os = null; if (kolory.length > 1) { const L = l.lapka.getTotalLength(), ile = Math.max(12, Math.min(80, Math.round(L / 12))), p = Array.from({ length: ile + 1 }, (_, i) => l.lapka.getPointAtLength(L * i / ile)); os = p.map((q, i) => { const a = p[Math.max(0, i - 1)], b = p[Math.min(ile, i + 1)], dl = Math.hypot(b.x - a.x, b.y - a.y) || 1; return [q.x, q.y, -(b.y - a.y) / dl, (b.x - a.x) / dl]; }); }
+  kolory.forEach((kol, i) => {
+    const e = l.widoczna.children[i], o = (i - (kolory.length - 1) / 2) * pas; e.style.stroke = kol; e.style.strokeWidth = pas + (kolory.length > 1 ? 0.6 : 0) + 'px';
+    e.setAttribute('d', os ? 'M' + os.map(q => (q[0] + q[2] * o).toFixed(1) + ' ' + (q[1] + q[3] * o).toFixed(1)).join('L') : d);
+  });
+}
+function usunSznur(id) { const l = linie.get(id); if (!l) return; l.widoczna.remove(); l.lapka.remove(); linie.delete(id); if (wybranaLinia === id) wybierzLinie(null); }
+function nowaLinia(id, sznur) {
+  const widoczna = SVG(sznur ? 'g' : 'path'), lapka = SVG('path'); widoczna.setAttribute('class', sznur ? 'widoczna sznur' : 'widoczna');
+  lapka.setAttribute('class', 'lapka'); lapka.dataset.linia = id;
+  const podswietl = wl => { for (const i of [id, ...(linie.get(id)?.czesci || [])]) linie.get(i)?.widoczna.classList.toggle('nad', wl); };
+  lapka.onpointerenter = () => podswietl(true); lapka.onpointerleave = () => podswietl(false);
+  grupaLinii.append(widoczna); lapki.append(lapka); linie.set(id, { widoczna, lapka, ...(sznur ? { kolory: [] } : {}) });
 }
 let wybranaLinia = null;
-function pasekLinii(l, c) { const u = $('pasek-linii'); u.style.left = l.mx + 'px'; u.style.top = l.my + 'px'; u.style.setProperty('--kolor', c.color ? kolor(c.color) : 'var(--linia)'); }
+const wybrane = () => { const ids = linie.get(wybranaLinia)?.czesci || [wybranaLinia]; return mapa.connections.filter(c => ids.includes(c.id)); };   // gruby sznur = wszystkie jego sznureczki
+function pasekLinii(l) { const u = $('pasek-linii'), k = wybrane()[0]?.color; u.style.left = l.mx + 'px'; u.style.top = l.my + 'px'; u.style.setProperty('--kolor', k ? kolor(k) : 'var(--linia)'); }
 function linieWszystkie() {
-  const sa = new Set(mapa.connections.map(c => c.id));
-  for (const [id, l] of linie) if (!sa.has(id)) { l.widoczna.remove(); l.lapka.remove(); linie.delete(id); if (wybranaLinia === id) wybierzLinie(null); }
+  const w = wiazki(), sa = new Set([...mapa.connections, ...w].map(c => c.klucz || c.id)), razem = new Set(w.flatMap(o => o.linie));
+  for (const id of [...linie.keys()]) if (!sa.has(id)) usunSznur(id);
   numery = new Map([...new Set(mapa.connections.map(c => c.from))].map((id, i) => [id, i]));
   for (const c of mapa.connections) {
-    if (!linie.has(c.id)) {
-      const widoczna = SVG('path'), lapka = SVG('path');
-      widoczna.setAttribute('class', 'widoczna');
-      lapka.setAttribute('class', 'lapka'); lapka.dataset.linia = c.id;
-      lapka.onpointerenter = () => widoczna.classList.add('nad'); lapka.onpointerleave = () => widoczna.classList.remove('nad');
-      grupaLinii.append(widoczna); lapki.append(lapka); linie.set(c.id, { widoczna, lapka });
-    }
-    ustawLinie(c); kolorujLinie(linie.get(c.id), c.color && kolor(c.color));
+    if (!linie.has(c.id)) nowaLinia(c.id);
+    if (!razem.has(c)) ustawLinie(c); kolorujLinie(linie.get(c.id), c.color && kolor(c.color));
   }
-  rysujTla(true);
+  w.forEach(ustawWiazke); rysujTla(true);
 }
 function linieObok(...ids) {   // w czasie przesuwania: sznureczki tych okienek i te, ktorym weszly w droge
-  const sa = new Set(ids), r = ids.map(prostokat);
-  for (const c of mapa.connections) { const l = linie.get(c.id); if (sa.has(c.from) || sa.has(c.to) || (l?.punkty && r.some(o => trafia(l.punkty, o, 14)))) ustawLinie(c); }
+  const sa = new Set(ids), r = ids.map(prostokat), w = wiazki(), razem = new Set(w.flatMap(o => o.linie)), klucze = new Set(w.map(o => o.klucz)), wDrodze = id => { const l = linie.get(id); return !!l?.punkty && r.some(o => trafia(l.punkty, o, 14)); };
+  for (const id of [...linie.keys()]) if (linie.get(id).kolory && !klucze.has(id)) usunSznur(id);
+  for (const o of w) if (sa.has(o.z) || o.g.some(({ n }) => sa.has(n.id)) || wDrodze(o.klucz) || o.linie.some(c => linie.get(c.id).wiazka !== o.klucz || wDrodze(c.id))) ustawWiazke(o);
+  for (const c of mapa.connections) if (!razem.has(c) && (sa.has(c.from) || sa.has(c.to) || linie.get(c.id)?.wiazka || wDrodze(c.id))) ustawLinie(c);
 }
 function wybierzLinie(id) {
   linie.get(wybranaLinia)?.widoczna.classList.remove('wybrana'); wybranaLinia = id;
   const l = linie.get(id); $('pasek-linii').hidden = !l; if (!l) return;
-  l.widoczna.classList.add('wybrana'); pasekLinii(l, mapa.connections.find(c => c.id === id));
+  l.widoczna.classList.add('wybrana'); pasekLinii(l);
 }
-function usunLinie(id) { zmien(() => { mapa.connections = mapa.connections.filter(c => c.id !== id); }); dymek('Usunięto połączenie.', true); }
+function usunLinie(id) {
+  const ids = linie.get(id)?.czesci || [id]; zmien(() => { mapa.connections = mapa.connections.filter(c => !ids.includes(c.id)); });
+  dymek(ids.length > 1 ? 'Usunięto cały sznur, połączeń: ' + ids.length + '.' : 'Usunięto połączenie.', true);
+}
 
 /* ---------- widok ---------- */
 let zegarWidoku;
@@ -995,20 +1054,20 @@ function pusc(e, przerwane) {
 addEventListener('pointerup', e => pusc(e, false));
 addEventListener('pointercancel', e => pusc(e, true));
 lapki.addEventListener('click', e => { const id = e.target.dataset.linia; if (id) wybierzLinie(id); });
-lapki.addEventListener('contextmenu', e => { const id = e.target.dataset.linia; if (id) { e.preventDefault(); usunLinie(id); } });
+lapki.addEventListener('contextmenu', e => { const id = e.target.dataset.linia; if (id) { e.preventDefault(); if (linie.get(id).czesci) wybierzLinie(id); else usunLinie(id); } });
 $('usun-linie').onclick = () => { if (wybranaLinia) usunLinie(wybranaLinia); };
 { // kolor zaznaczonego sznureczka
-  const pasek = $('pasek-linii'), c = () => mapa.connections.find(m => m.id === wybranaLinia);
-  const wybierz = k => { zamknijPalety(); if (c()) zmien(() => { c().color = Object.keys(KOLORY).find(i => KOLORY[i][0] === k) || k; }); };
+  const pasek = $('pasek-linii'), kolory = k => { const ids = linie.get(wybranaLinia)?.czesci || [wybranaLinia]; ids.forEach(id => kolorujLinie(linie.get(id), k)); if (linie.get(wybranaLinia).czesci) rysujSznur(linie.get(wybranaLinia), ids.map(() => k)); };
+  const wybierz = k => { zamknijPalety(); const w = wybrane(), nazwa = Object.keys(KOLORY).find(i => KOLORY[i][0] === k) || k; if (w.length) zmien(() => { for (const c of w) c.color = nazwa; }); };
   pasek.addEventListener('click', e => {
-    const b = e.target.closest('[data-co]'); if (!b || !c()) return;
+    const b = e.target.closest('[data-co]'); if (!b || !wybrane().length) return;
     if (b.dataset.co === 'kolor') return wybierz(b.dataset.kolor);
     const p = b.parentElement, byla = p.classList.contains('otwarta'); zamknijPalety();
-    if (!byla) { p.querySelector('.kolorki').innerHTML = paletaKolorow({ color: c().color || 'sky' }); p.classList.add('otwarta'); }
+    if (!byla) { p.querySelector('.kolorki').innerHTML = paletaKolorow({ color: wybrane()[0].color || 'sky' }); p.classList.add('otwarta'); }
   });
-  pasek.addEventListener('input', e => { kolorujLinie(linie.get(wybranaLinia), e.target.value); pasek.style.setProperty('--kolor', e.target.value); });
+  pasek.addEventListener('input', e => { kolory(e.target.value); pasek.style.setProperty('--kolor', e.target.value); });
   pasek.addEventListener('change', e => wybierz(e.target.value));
-  pasek.addEventListener('focusout', e => { if (e.target.type === 'color' && c()) { kolorujLinie(linie.get(wybranaLinia), c().color && kolor(c().color)); pasekLinii(linie.get(wybranaLinia), c()); } });
+  pasek.addEventListener('focusout', e => { if (e.target.type === 'color' && wybrane().length) { linieWszystkie(); pasekLinii(linie.get(wybranaLinia)); } });
 }
 
 /* ---------- guziki i klawisze ---------- */
