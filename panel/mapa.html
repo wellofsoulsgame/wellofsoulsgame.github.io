@@ -52,6 +52,8 @@
   #swiat { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
   .nici { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; }
   #linie { z-index: 1; pointer-events: none; }
+  #tla { pointer-events: none; } #tla path { fill: var(--kolor); fill-opacity: .11; stroke: var(--kolor); stroke-opacity: .45; stroke-width: 2; }
+  .ciemny #tla path { fill-opacity: .16; }
   #chmurki { position: relative; z-index: 0; isolation: isolate; }
   #linie .widoczna { fill: none; stroke: var(--linia); stroke-width: 2.5; stroke-linejoin: round; }
   #linie .widoczna.nad { stroke-width: 4; } #linie .widoczna.wybrana { stroke-width: 5; }
@@ -84,6 +86,10 @@
   .wlasny { cursor: pointer; position: relative; } .wlasny::before { background: conic-gradient(#ef4444, #eab308, #22c55e, #06b6d4, #6366f1, #ec4899, #ef4444); width: 18px; height: 18px; }
   .wlasny input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
   .wybor-koloru #chmurki { z-index: 2; }
+  .druga .kolorki { right: -32px; }
+  .grupowa::before { width: 15px; height: 15px; background: transparent; border: 2px dashed var(--cichy); opacity: .7; }
+  .grupowa.jest::before { border: 2.5px solid var(--grupa); background: color-mix(in srgb, var(--grupa) 25%, transparent); opacity: 1; }
+  .kropka.zadna::before { background: linear-gradient(135deg, transparent 44%, #ef4444 44% 56%, transparent 56%); border: 2px solid var(--guzik2); }
   .usun { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; color: var(--cichy); border-radius: 6px; flex: none; }
   .usun:hover { color: #ef4444; }
   .zdjecia { display: grid; gap: 6px; }
@@ -146,6 +152,7 @@
 
 <main id="plansza">
   <div id="swiat">
+    <svg id="tla" class="nici" aria-hidden="true"></svg>
     <svg id="lapki" class="nici" aria-hidden="true"></svg>
     <div id="chmurki"></div>
     <svg id="linie" class="nici" aria-hidden="true">
@@ -204,7 +211,7 @@ const KOLORY = { sky: ['#0ea5e9', 'niebieski'], emerald: ['#10b981', 'zielony'],
 const wlasnyKolor = k => /^#[0-9a-f]{6}$/i.test(k), kolor = k => KOLORY[k]?.[0] || (wlasnyKolor(k) ? k : KOLORY.sky[0]);   // w chmurce: nazwa z listy albo wlasny, np. #a1b2c3
 function paletaKolorow(n) {   // 10 gotowych, wlasne juz uzyte na mapie i kolko z pelna paleta
   const guzik = (k, opis) => `<button class="kropka" data-co="kolor" data-kolor="${k}" style="--kolor:${kolor(k)}" title="${opis}" aria-label="Kolor ${opis}"></button>`;
-  const wlasne = [...new Set([...mapa.nodes, ...mapa.connections].map(m => m.color).filter(wlasnyKolor))].slice(0, 13);
+  const wlasne = [...new Set([...mapa.nodes, ...mapa.connections].flatMap(m => [m.color, m.grupa]).filter(wlasnyKolor))].slice(0, 13);
   return Object.entries(KOLORY).map(([k, [, opis]]) => guzik(k, opis)).join('') + wlasne.map(k => guzik(k, 'własny')).join('')
     + `<label class="kropka wlasny" title="Wybierz dowolny kolor"><input type="color" value="${kolor(n.color)}" aria-label="Wybierz dowolny kolor"></label>`;
 }
@@ -401,6 +408,7 @@ function nowaKarta(n) {
       <label class="dodaj-foto" title="Dodaj zdjęcia" aria-label="Dodaj zdjęcia">${ik('zdjecie')}<input type="file" accept="image/*" multiple hidden></label>
       <div class="paleta"><button class="kropka" data-co="paleta" title="Kolor" aria-label="Zmień kolor"></button>
         <div class="kolorki"></div></div>
+      <div class="paleta druga"><button class="kropka grupowa" data-co="paleta" title="Grupa: klocki z tym samym kolorem, które stoją blisko siebie, dostaną wspólne tło" aria-label="Wybierz kolor grupy"></button><div class="kolorki"></div></div>
       <button class="usun" data-co="usun" title="Usuń chmurkę" aria-label="Usuń chmurkę">${ik('x')}</button></div>
     <div class="srodek"><textarea class="opis" rows="1" placeholder="Opis..." aria-label="Opis"></textarea><div class="zdjecia"></div></div>
     <div class="uchwyt" title="Przeciągnij, aby połączyć">${ik('krzyz')}</div>`);
@@ -422,8 +430,8 @@ function dopasujRozmiar(e, n) {
     e.style.width = Math.ceil(Math.min(granica, Math.max(naNazwe + ikonek * IKONKA, naOpis, n.images.length ? ZE_ZDJECIEM : 0))) + 'px';
     opis.style.height = 'auto'; opis.style.height = opis.scrollHeight + 'px'; return opis.scrollHeight > DWIE_LINIE || n.images.length > 0;
   };
-  e.classList.remove('mala'); const duza = ustaw(NAJSZERSZE, 3), mala = duza && !!n.zwiniete && podgladane !== n.id;
-  if (duza) ustaw(mala ? SZEROKOSC_MALEGO : NAJSZERSZE, 4);
+  e.classList.remove('mala'); const duza = ustaw(NAJSZERSZE, 4), mala = duza && !!n.zwiniete && podgladane !== n.id;
+  if (duza) ustaw(mala ? SZEROKOSC_MALEGO : NAJSZERSZE, 5);
   e.classList.toggle('duza', duza); e.classList.toggle('mala', mala); if (mala) opis.scrollTop = 0;
 }
 function podejrzyj(id) {   // sznureczki sie wtedy nie ruszaja, okienko wychodzi na chwile na wierzch
@@ -432,6 +440,31 @@ function podejrzyj(id) {   // sznureczki sie wtedy nie ruszaja, okienko wychodzi
   for (const i of [stare, id]) { const n = i && chmurka(i), e = n && karty.get(i); if (e) dopasujRozmiar(e, n); }
   if (id) naWierzch(id);
   if (stare && karty.has(stare)) { const e = karty.get(stare); rozmiary.set(stare, { w: e.offsetWidth, h: e.offsetHeight }); linieWszystkie(); }
+}
+/* Grupa = drugi kolor okienka. Okienka z tym samym kolorem grupy, ktore stoja blisko siebie, maja wspolne obłe tlo. */
+const BLISKO = 160, ZAPAS_TLA = 12, KATOW = 72, LAGODNOSC = 9;
+function pokazGrupe(e, k) { const g = e.querySelector('.grupowa'); g.classList.toggle('jest', !!k); if (k) g.style.setProperty('--grupa', kolor(k)); }
+function obleTlo(r) {   // miekki, wypukly ksztalt wokol okienek: zaokraglony we wszystkich kierunkach i odsuniety tak, zeby wszystko bylo w srodku
+  const x1 = Math.min(...r.map(p => p.x)), x2 = Math.max(...r.map(p => p.x + p.w)), y1 = Math.min(...r.map(p => p.y)), y2 = Math.max(...r.map(p => p.y + p.h)), sx = (x1 + x2) / 2, sy = (y1 + y2) / 2, Z = ZAPAS_TLA;
+  const proporcja = (x2 - x1 + 2 * Z) / (y2 - y1 + 2 * Z), kx = proporcja < 1 ? 1 / Math.sqrt(proporcja) : 1, ky = proporcja > 1 ? Math.sqrt(proporcja) : 1;   // dlugi rzad liczony jak mniej dlugi, zeby jajko nie bylo grube
+  const rogi = r.flatMap(p => [[p.x - Z, p.y - Z], [p.x + p.w + Z, p.y - Z], [p.x - Z, p.y + p.h + Z], [p.x + p.w + Z, p.y + p.h + Z]]).map(q => [(q[0] - sx) * kx, (q[1] - sy) * ky]);
+  const krok = 2 * Math.PI / KATOW, zasieg = Array.from({ length: KATOW }, (_, i) => { const c = Math.cos(i * krok), s = Math.sin(i * krok); return Math.max(...rogi.map(q => q[0] * c + q[1] * s)); });
+  const daj = (t, i) => t[(i + KATOW) % KATOW], miekki = zasieg.map((_, i) => { let suma = 0, wagi = 0; for (let j = -LAGODNOSC; j <= LAGODNOSC; j++) { const w = LAGODNOSC + 1 - Math.abs(j); suma += w * daj(zasieg, i + j); wagi += w; } return suma / wagi; });
+  const odsun = Math.max(...zasieg.map((z, i) => z - miekki[i]));
+  const p = miekki.map((_, i) => { const h = miekki[i] + odsun, d = (daj(miekki, i + 1) - daj(miekki, i - 1)) / (2 * krok), c = Math.cos(i * krok), s = Math.sin(i * krok); return [sx + (h * c - d * s) / kx, sy + (h * s + d * c) / ky]; });
+  const pol = i => { const a = daj(p, i), b = daj(p, i + 1); return ((a[0] + b[0]) / 2).toFixed(1) + ' ' + ((a[1] + b[1]) / 2).toFixed(1); };
+  return 'M' + pol(-1) + p.map((q, i) => 'Q' + q[0].toFixed(1) + ' ' + q[1].toFixed(1) + ' ' + pol(i)).join('') + 'Z';
+}
+function rysujTla() {
+  const wolne = mapa.nodes.map(n => ({ k: n.grupa, r: n.grupa && prostokat(n.id) })).filter(o => o.r), tla = [];
+  const obok = (a, b) => Math.hypot(Math.max(0, b.x - a.x - a.w, a.x - b.x - b.w), Math.max(0, b.y - a.y - a.h, a.y - b.y - b.h)) <= BLISKO;
+  while (wolne.length) {
+    const razem = [wolne.pop()];
+    for (const o of razem) for (let i = wolne.length - 1; i >= 0; i--) if (wolne[i].k === o.k && obok(o.r, wolne[i].r)) razem.push(...wolne.splice(i, 1));
+    if (razem.length > 1) tla.push(razem);
+  }
+  const t = $('tla'); while (t.children.length > tla.length) t.lastChild.remove(); while (t.children.length < tla.length) t.append(SVG('path'));
+  tla.forEach((g, i) => { const e = t.children[i]; e.setAttribute('d', obleTlo(g.map(o => o.r))); e.style.setProperty('--kolor', kolor(g[0].k)); });
 }
 function rysuj() {
   if (podgladane && !chmurka(podgladane)?.zwiniete) { podgladane = null; document.body.classList.remove('podgladane'); }
@@ -444,6 +477,7 @@ function rysuj() {
     e.classList.toggle('zrodlo', laczenie.zrodlo === n.id);
     if (nazwa.value !== n.title) nazwa.value = n.title;
     if (opis.value !== n.description) opis.value = n.description;
+    pokazGrupe(e, n.grupa);
     const tekst = n.title + '\0' + n.description + '\0' + !n.images.length + !!n.zwiniete; if (e.dataset.tekst !== tekst) { e.dataset.tekst = tekst; dopasujRozmiar(e, n); }
     const klucz = n.images.join(), z = e.querySelector('.zdjecia');
     if (z.dataset.klucz !== klucz) {
@@ -584,6 +618,7 @@ function ustawLinie(c) {
 let wybranaLinia = null;
 function pasekLinii(l, c) { const u = $('pasek-linii'); u.style.left = l.mx + 'px'; u.style.top = l.my + 'px'; u.style.setProperty('--kolor', c.color ? kolor(c.color) : 'var(--linia)'); }
 function linieWszystkie() {
+  rysujTla();
   const sa = new Set(mapa.connections.map(c => c.id));
   for (const [id, l] of linie) if (!sa.has(id)) { l.widoczna.remove(); l.lapka.remove(); linie.delete(id); if (wybranaLinia === id) wybierzLinie(null); }
   numery = new Map([...new Set(mapa.connections.map(c => c.from))].map((id, i) => [id, i]));
@@ -647,18 +682,18 @@ function dodajChmurke(x, y) {
   const p = karty.get(n.id).querySelector('.nazwa'); p.focus({ preventScroll: true }); p.select();
 }
 function wolneMiejsce(x, y) {   // najblizsze miejsce, gdzie nowa chmurka nie lezy na innej
-  const W = 190, H = 66, L = 24;
+  const W = 216, H = 66, L = 24;
   const zajete = (a, b) => mapa.nodes.some(n => { const r = prostokat(n.id); return a < r.x + r.w + L && a + W + L > r.x && b < r.y + r.h + L && b + H + L > r.y; });
   for (let k = 0; k < 60; k++) for (let i = -k; i <= k; i++) for (let j = -k; j <= k; j++)
     if (Math.max(Math.abs(i), Math.abs(j)) === k && !zajete(x + i * 80, y + j * 60)) return { x: x + i * 80, y: y + j * 60 };
   return { x, y };
 }
 $('dodaj').onclick = () => {
-  const s = naMape(innerWidth / 2, innerHeight / 2), m = wolneMiejsce(s.x - 95, s.y - 33);
+  const s = naMape(innerWidth / 2, innerHeight / 2), m = wolneMiejsce(s.x - 108, s.y - 33);
   dodajChmurke(m.x, m.y);
-  const lewo = widok.x + m.x * widok.zoom, gora = widok.y + m.y * widok.zoom, w = 190 * widok.zoom, h = 66 * widok.zoom, pasek = $('gora').offsetHeight + 24;
+  const lewo = widok.x + m.x * widok.zoom, gora = widok.y + m.y * widok.zoom, w = 216 * widok.zoom, h = 66 * widok.zoom, pasek = $('gora').offsetHeight + 24;
   if (lewo < 8 || lewo + w > innerWidth - 8 || gora < pasek || gora + h > innerHeight - 80) {
-    widok.x = innerWidth / 2 - (m.x + 95) * widok.zoom; widok.y = innerHeight / 2 - (m.y + 33) * widok.zoom; ustawWidok();
+    widok.x = innerWidth / 2 - (m.x + 108) * widok.zoom; widok.y = innerHeight / 2 - (m.y + 33) * widok.zoom; ustawWidok();
   }
 };
 
@@ -688,7 +723,7 @@ chmurki.addEventListener('focusin', e => {
 chmurki.addEventListener('focusout', e => { if (e.target.matches('.nazwa, .opis')) { zatwierdzTekst(); przedTekstem = null; } });
 chmurki.addEventListener('input', e => {
   const n = chmurka(e.target.closest('.chmurka')?.dataset.id); if (!n) return;
-  if (e.target.type === 'color') return e.target.closest('.chmurka').style.setProperty('--kolor', e.target.value);   // podglad na zywo, zapis dopiero po wybraniu
+  if (e.target.type === 'color') return e.target.closest('.druga') ? pokazGrupe(karty.get(n.id), e.target.value) : karty.get(n.id).style.setProperty('--kolor', e.target.value);   // podglad na zywo, zapis dopiero po wybraniu
   if (e.target.matches('.nazwa')) n.title = e.target.value;
   else if (e.target.matches('.opis')) n.description = e.target.value;
   else return;
@@ -697,7 +732,7 @@ chmurki.addEventListener('input', e => {
 });
 chmurki.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.nazwa')) e.target.blur(); });
 chmurki.addEventListener('change', async e => {
-  if (e.target.type === 'color') { const n = chmurka(e.target.closest('.chmurka').dataset.id), k = e.target.value; zamknijPalety(); if (n) zmien(() => { n.color = Object.keys(KOLORY).find(i => KOLORY[i][0] === k) || k; }); return; }
+  if (e.target.type === 'color') { const n = chmurka(e.target.closest('.chmurka').dataset.id), k = e.target.value; zamknijPalety(); if (n) ustawKolor(n, e.target, Object.keys(KOLORY).find(i => KOLORY[i][0] === k) || k); return; }
   if (e.target.type !== 'file') return;
   const id = e.target.closest('.chmurka').dataset.id, pliki = [...e.target.files]; e.target.value = '';
   const nowe = []; let zle = 0;
@@ -713,15 +748,18 @@ chmurki.addEventListener('change', async e => {
 chmurki.addEventListener('click', e => {
   const b = e.target.closest('[data-co]'), id = e.target.closest('.chmurka')?.dataset.id; if (!b || !id || blokujKlik) return;
   const n = chmurka(id), co = b.dataset.co;
-  if (co === 'paleta') { const p = b.parentElement, byla = p.classList.contains('otwarta'); zamknijPalety(); if (!byla) { p.querySelector('.kolorki').innerHTML = paletaKolorow(n); p.classList.add('otwarta'); document.body.classList.add('wybor-koloru'); } naWierzch(id); }
+  if (co === 'paleta') { const p = b.parentElement, byla = p.classList.contains('otwarta'); zamknijPalety(); if (!byla) { const druga = p.matches('.druga'); p.querySelector('.kolorki').innerHTML = paletaKolorow(druga ? { color: n.grupa || n.color } : n) + (druga ? '<button class="kropka zadna" data-co="kolor" data-kolor="" title="Bez grupy" aria-label="Bez grupy"></button>' : ''); p.classList.add('otwarta'); document.body.classList.add('wybor-koloru'); } naWierzch(id); }
   if (co === 'zwin') { if (podgladane === id) podejrzyj(null); else zmien(() => { if (n.zwiniete) delete n.zwiniete; else n.zwiniete = true; }); }
-  if (co === 'kolor') { zamknijPalety(); zmien(() => { n.color = b.dataset.kolor; }); }
+  if (co === 'kolor') { zamknijPalety(); ustawKolor(n, b, b.dataset.kolor); }
   if (co === 'usun') { zmien(() => { mapa.nodes = mapa.nodes.filter(m => m.id !== id); mapa.connections = mapa.connections.filter(c => c.from !== id && c.to !== id); }); dymek('Usunięto chmurkę.', true); }
   if (co === 'usun-foto') { zmien(() => { n.images = n.images.filter(f => f !== b.dataset.foto); }); dymek('Usunięto zdjęcie.', true); }
   if (co === 'powieksz') { $('podglad').firstElementChild.src = b.src; $('podglad').hidden = false; }
 });
+function ustawKolor(n, e, k) {   // pierwsze kolko = kolor okienka, drugie = kolor grupy
+  zmien(() => { if (!e.closest('.druga')) n.color = k; else if (k) n.grupa = k; else delete n.grupa; });
+}
 function zamknijPalety() { document.querySelectorAll('.paleta.otwarta').forEach(p => p.classList.remove('otwarta')); document.body.classList.remove('wybor-koloru'); }
-chmurki.addEventListener('focusout', e => { if (e.target.type === 'color') { const k = e.target.closest('.chmurka'), n = chmurka(k.dataset.id); if (n) k.style.setProperty('--kolor', kolor(n.color)); } });
+chmurki.addEventListener('focusout', e => { if (e.target.type === 'color') { const k = e.target.closest('.chmurka'), n = chmurka(k.dataset.id); if (n) { k.style.setProperty('--kolor', kolor(n.color)); pokazGrupe(k, n.grupa); } } });
 let wierzch = 1; const naWierzch = id => { karty.get(id).style.zIndex = ++wierzch; };
 $('podglad').onclick = () => { $('podglad').hidden = true; };
 
@@ -802,7 +840,7 @@ addEventListener('pointermove', e => {
   }
   if (gest.typ === 'widok') { widok.x = gest.ox + dx; widok.y = gest.oy + dy; ustawWidok(); return; }
   const n = chmurka(gest.id); n.x = gest.ox + dx / widok.zoom; n.y = gest.oy + dy / widok.zoom;
-  ustawMiejsce(n); linieObok(n.id);
+  ustawMiejsce(n); linieObok(n.id); if (n.grupa) rysujTla();
 });
 function pusc(e, przerwane) {
   if (!palce.delete(e.pointerId) || !gest) return;
@@ -883,7 +921,7 @@ $('plik').onchange = async e => {
         if (typeof o !== 'string' || !o.startsWith('data:image/')) { zle++; continue; }
         try { const nr = nowyId('foto'); foto.set(nr, await zmniejsz(o)); images.push(nr); } catch { zle++; }
       }
-      nowa.nodes.push({ id, title: tekst(n.title), description: tekst(n.description), color: Object.hasOwn(KOLORY, n.color) || wlasnyKolor(n.color) ? n.color : 'sky', x: liczba(n.x), y: liczba(n.y), images, ...(n.zwiniete === true ? { zwiniete: true } : {}) });
+      nowa.nodes.push({ id, title: tekst(n.title), description: tekst(n.description), color: Object.hasOwn(KOLORY, n.color) || wlasnyKolor(n.color) ? n.color : 'sky', x: liczba(n.x), y: liczba(n.y), images, ...(n.zwiniete === true ? { zwiniete: true } : {}), ...(Object.hasOwn(KOLORY, n.grupa) || wlasnyKolor(n.grupa) ? { grupa: n.grupa } : {}) });
     }
     for (const c of d.connections) if (sa.has(c.from) && sa.has(c.to) && c.from !== c.to) nowa.connections.push({ id: nowyId('linia'), from: c.from, to: c.to, ...(Object.hasOwn(KOLORY, c.color) || wlasnyKolor(c.color) ? { color: c.color } : {}) });
   } catch { dymek('To nie jest plik mapy myśli.'); return; }
