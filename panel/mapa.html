@@ -69,7 +69,6 @@
   .mala .zdjecia { display: flex; height: 40px; overflow: hidden; } .mala .foto img { width: auto; height: 40px; } .mala .foto button { display: none; }
   .podgladane #chmurki { z-index: 2; }
   .chmurka.zrodlo { box-shadow: 0 0 0 4px #38bdf8; }
-  .k-sky { --kolor: #0ea5e9; } .k-emerald { --kolor: #10b981; } .k-purple { --kolor: #a855f7; } .k-amber { --kolor: #f59e0b; } .k-rose { --kolor: #f43f5e; }
   .gorka { display: flex; align-items: center; gap: 2px; padding: 1px 4px 1px 10px; background: var(--naglowek); border-radius: 14px 14px 0 0; }
   .nazwa, .opis { width: 100%; background: transparent; border: 0; outline: 0; padding: 0; border-radius: 4px; }
   .nazwa { font-size: 14px; font-weight: 700; text-overflow: ellipsis; }
@@ -79,9 +78,12 @@
   .paleta { position: relative; display: flex; }
   .kropka { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; }
   .kropka::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--kolor); }
-  .kolorki { position: absolute; right: -6px; top: 26px; z-index: 6; display: none; gap: 2px; padding: 4px; background: var(--karta);
+  .kolorki { position: absolute; right: -6px; top: 26px; z-index: 6; display: none; grid-template-columns: repeat(6, auto); gap: 2px; padding: 4px; background: var(--karta);
              border: 1px solid var(--brzeg); border-radius: 12px; box-shadow: 0 8px 20px rgba(0,0,0,.2); }
-  .paleta.otwarta .kolorki { display: flex; }
+  .paleta.otwarta .kolorki { display: grid; }
+  .wlasny { cursor: pointer; position: relative; } .wlasny::before { background: conic-gradient(#ef4444, #eab308, #22c55e, #06b6d4, #6366f1, #ec4899, #ef4444); width: 18px; height: 18px; }
+  .wlasny input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .wybor-koloru #chmurki { z-index: 2; }
   .usun { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; color: var(--cichy); border-radius: 6px; flex: none; }
   .usun:hover { color: #ef4444; }
   .zdjecia { display: grid; gap: 6px; }
@@ -194,8 +196,15 @@ const IKONY = {
 const ik = n => `<svg class="ik" viewBox="0 0 24 24" aria-hidden="true">${IKONY[n]}</svg>`;
 document.querySelectorAll('[data-ik]').forEach(e => e.insertAdjacentHTML('afterbegin', ik(e.dataset.ik)));
 
-const KOLORY = ['sky', 'emerald', 'purple', 'amber', 'rose'];
-const NAZWY_KOLOROW = ['niebieski', 'zielony', 'fioletowy', 'żółty', 'czerwony'];
+const KOLORY = { sky: ['#0ea5e9', 'niebieski'], emerald: ['#10b981', 'zielony'], purple: ['#a855f7', 'fioletowy'], amber: ['#f59e0b', 'żółty'], rose: ['#f43f5e', 'czerwony'],
+  orange: ['#f97316', 'pomarańczowy'], lime: ['#84cc16', 'limonkowy'], indigo: ['#4f46e5', 'granatowy'], pink: ['#f472b6', 'różowy'], slate: ['#64748b', 'szary'] };
+const wlasnyKolor = k => /^#[0-9a-f]{6}$/i.test(k), kolor = k => KOLORY[k]?.[0] || (wlasnyKolor(k) ? k : KOLORY.sky[0]);   // w chmurce: nazwa z listy albo wlasny, np. #a1b2c3
+function paletaKolorow(n) {   // 10 gotowych, wlasne juz uzyte na mapie i kolko z pelna paleta
+  const guzik = (k, opis) => `<button class="kropka" data-co="kolor" data-kolor="${k}" style="--kolor:${kolor(k)}" title="${opis}" aria-label="Kolor ${opis}"></button>`;
+  const wlasne = [...new Set(mapa.nodes.map(m => m.color).filter(wlasnyKolor))].slice(0, 13);
+  return Object.entries(KOLORY).map(([k, [, opis]]) => guzik(k, opis)).join('') + wlasne.map(k => guzik(k, 'własny')).join('')
+    + `<label class="kropka wlasny" title="Wybierz dowolny kolor"><input type="color" value="${kolor(n.color)}" aria-label="Wybierz dowolny kolor"></label>`;
+}
 const ZOOM_MIN = 0.2, ZOOM_MAX = 3, PROG_RUCHU = 5;
 const plansza = $('plansza'), swiat = $('swiat'), chmurki = $('chmurki'), grupaLinii = $('grupa-linii'), lapki = $('lapki'), drut = $('drut');
 
@@ -388,7 +397,7 @@ function nowaKarta(n) {
       <button class="zwin" data-co="zwin" title="Zmniejsz albo rozwiń okienko" aria-label="Zmniejsz albo rozwiń okienko">${ik('zwin')}</button>
       <label class="dodaj-foto" title="Dodaj zdjęcia" aria-label="Dodaj zdjęcia">${ik('zdjecie')}<input type="file" accept="image/*" multiple hidden></label>
       <div class="paleta"><button class="kropka" data-co="paleta" title="Kolor" aria-label="Zmień kolor"></button>
-        <div class="kolorki">${KOLORY.map((k, i) => `<button class="kropka k-${k}" data-co="kolor" data-kolor="${k}" title="${NAZWY_KOLOROW[i]}" aria-label="Kolor ${NAZWY_KOLOROW[i]}"></button>`).join('')}</div></div>
+        <div class="kolorki"></div></div>
       <button class="usun" data-co="usun" title="Usuń chmurkę" aria-label="Usuń chmurkę">${ik('x')}</button></div>
     <div class="srodek"><textarea class="opis" rows="1" placeholder="Opis..." aria-label="Opis"></textarea><div class="zdjecia"></div></div>
     <div class="uchwyt" title="Przeciągnij, aby połączyć">${ik('krzyz')}</div>`);
@@ -428,7 +437,7 @@ function rysuj() {
   for (const n of mapa.nodes) {
     const e = karty.get(n.id) || nowaKarta(n), nazwa = e.querySelector('.nazwa'), opis = e.querySelector('.opis');
     ustawMiejsce(n);
-    KOLORY.forEach(k => e.classList.toggle('k-' + k, k === n.color));
+    e.style.setProperty('--kolor', kolor(n.color));
     e.classList.toggle('zrodlo', laczenie.zrodlo === n.id);
     if (nazwa.value !== n.title) nazwa.value = n.title;
     if (opis.value !== n.description) opis.value = n.description;
@@ -667,6 +676,7 @@ chmurki.addEventListener('focusin', e => {
 chmurki.addEventListener('focusout', e => { if (e.target.matches('.nazwa, .opis')) { zatwierdzTekst(); przedTekstem = null; } });
 chmurki.addEventListener('input', e => {
   const n = chmurka(e.target.closest('.chmurka')?.dataset.id); if (!n) return;
+  if (e.target.type === 'color') return e.target.closest('.chmurka').style.setProperty('--kolor', e.target.value);   // podglad na zywo, zapis dopiero po wybraniu
   if (e.target.matches('.nazwa')) n.title = e.target.value;
   else if (e.target.matches('.opis')) n.description = e.target.value;
   else return;
@@ -675,6 +685,7 @@ chmurki.addEventListener('input', e => {
 });
 chmurki.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.nazwa')) e.target.blur(); });
 chmurki.addEventListener('change', async e => {
+  if (e.target.type === 'color') { const n = chmurka(e.target.closest('.chmurka').dataset.id), k = e.target.value; zamknijPalety(); if (n) zmien(() => { n.color = Object.keys(KOLORY).find(i => KOLORY[i][0] === k) || k; }); return; }
   if (e.target.type !== 'file') return;
   const id = e.target.closest('.chmurka').dataset.id, pliki = [...e.target.files]; e.target.value = '';
   const nowe = []; let zle = 0;
@@ -690,14 +701,15 @@ chmurki.addEventListener('change', async e => {
 chmurki.addEventListener('click', e => {
   const b = e.target.closest('[data-co]'), id = e.target.closest('.chmurka')?.dataset.id; if (!b || !id || blokujKlik) return;
   const n = chmurka(id), co = b.dataset.co;
-  if (co === 'paleta') { const p = b.parentElement, byla = p.classList.contains('otwarta'); zamknijPalety(); p.classList.toggle('otwarta', !byla); naWierzch(id); }
+  if (co === 'paleta') { const p = b.parentElement, byla = p.classList.contains('otwarta'); zamknijPalety(); if (!byla) { p.querySelector('.kolorki').innerHTML = paletaKolorow(n); p.classList.add('otwarta'); document.body.classList.add('wybor-koloru'); } naWierzch(id); }
   if (co === 'zwin') { if (podgladane === id) podejrzyj(null); else zmien(() => { if (n.zwiniete) delete n.zwiniete; else n.zwiniete = true; }); }
   if (co === 'kolor') { zamknijPalety(); zmien(() => { n.color = b.dataset.kolor; }); }
   if (co === 'usun') { zmien(() => { mapa.nodes = mapa.nodes.filter(m => m.id !== id); mapa.connections = mapa.connections.filter(c => c.from !== id && c.to !== id); }); dymek('Usunięto chmurkę.', true); }
   if (co === 'usun-foto') { zmien(() => { n.images = n.images.filter(f => f !== b.dataset.foto); }); dymek('Usunięto zdjęcie.', true); }
   if (co === 'powieksz') { $('podglad').firstElementChild.src = b.src; $('podglad').hidden = false; }
 });
-const zamknijPalety = () => document.querySelectorAll('.paleta.otwarta').forEach(p => p.classList.remove('otwarta'));
+function zamknijPalety() { document.querySelectorAll('.paleta.otwarta').forEach(p => p.classList.remove('otwarta')); document.body.classList.remove('wybor-koloru'); }
+chmurki.addEventListener('focusout', e => { if (e.target.type === 'color') { const k = e.target.closest('.chmurka'), n = chmurka(k.dataset.id); if (n) k.style.setProperty('--kolor', kolor(n.color)); } });
 let wierzch = 1; const naWierzch = id => { karty.get(id).style.zIndex = ++wierzch; };
 $('podglad').onclick = () => { $('podglad').hidden = true; };
 
@@ -846,7 +858,7 @@ $('plik').onchange = async e => {
         if (typeof o !== 'string' || !o.startsWith('data:image/')) { zle++; continue; }
         try { const nr = nowyId('foto'); foto.set(nr, await zmniejsz(o)); images.push(nr); } catch { zle++; }
       }
-      nowa.nodes.push({ id, title: tekst(n.title), description: tekst(n.description), color: KOLORY.includes(n.color) ? n.color : 'sky', x: liczba(n.x), y: liczba(n.y), images, ...(n.zwiniete === true ? { zwiniete: true } : {}) });
+      nowa.nodes.push({ id, title: tekst(n.title), description: tekst(n.description), color: Object.hasOwn(KOLORY, n.color) || wlasnyKolor(n.color) ? n.color : 'sky', x: liczba(n.x), y: liczba(n.y), images, ...(n.zwiniete === true ? { zwiniete: true } : {}) });
     }
     for (const c of d.connections) if (sa.has(c.from) && sa.has(c.to) && c.from !== c.to) nowa.connections.push({ id: nowyId('linia'), from: c.from, to: c.to });
   } catch { dymek('To nie jest plik mapy myśli.'); return; }
