@@ -52,8 +52,9 @@
   #swiat { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
   .nici { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; }
   #linie { z-index: 1; pointer-events: none; }
-  #tla { pointer-events: none; } #tla path { pointer-events: fill; cursor: grab; fill: var(--kolor); fill-opacity: .11; stroke: var(--kolor); stroke-opacity: .45; stroke-width: 2; }
-  .ciemny #tla path { fill-opacity: .16; } #tla path:hover { fill-opacity: .17; } .ciemny #tla path:hover { fill-opacity: .23; }
+  #tla { pointer-events: none; } #tla .krawedz { fill: none; stroke: transparent; stroke-width: 16; vector-effect: non-scaling-stroke; pointer-events: stroke; }
+  #tla .ksztalt { pointer-events: fill; cursor: grab; fill: var(--kolor); fill-opacity: .11; stroke: var(--kolor); stroke-opacity: .45; stroke-width: 2; }
+  .ciemny #tla .ksztalt { fill-opacity: .16; } #tla .ksztalt:hover { fill-opacity: .17; } .ciemny #tla .ksztalt:hover { fill-opacity: .23; }
   #tla text { pointer-events: auto; cursor: grab; fill: color-mix(in srgb, var(--kolor) 60%, var(--tekst)); font-weight: 700; text-anchor: middle; dominant-baseline: central; }
   #nazwa-grupy { position: absolute; z-index: 7; transform: translate(-50%, -50%); padding: 4px 10px; text-align: center; font-weight: 700; font-size: 17px; color: var(--tekst); background: var(--karta); border: 2px solid var(--kolor); border-radius: 10px; outline: 0; box-shadow: 0 4px 14px rgba(15,23,42,.25); -webkit-user-select: text; user-select: text; }
   #chmurki { position: relative; z-index: 0; isolation: isolate; }
@@ -65,13 +66,16 @@
   #pasek-linii .kolorki { right: auto; left: -4px; top: 32px; }
   [hidden] { display: none !important; }
 
-  .chmurka { position: absolute; left: 0; top: 0; background: var(--karta); border: 2px solid var(--kolor); border-radius: 16px;
+  .chmurka { position: absolute; left: 0; top: 0; transform-origin: 0 0; background: var(--karta); border: 2px solid var(--kolor); border-radius: 16px;
              box-shadow: 0 4px 10px rgba(15,23,42,.12); touch-action: none; }
   .zwin { width: 26px; height: 26px; display: none; align-items: center; justify-content: center; flex: none; color: var(--cichy); border-radius: 6px; }
   .zwin:hover { color: #0ea5e9; } .duza .zwin { display: flex; } .mala .zwin svg { transform: rotate(180deg); }
   .mala .opis { max-height: 37px; -webkit-mask-image: linear-gradient(#000 50%, transparent); mask-image: linear-gradient(#000 50%, transparent); }
   .mala .zdjecia { display: flex; height: 40px; overflow: hidden; } .mala .foto img { width: auto; height: 40px; } .mala .foto button { display: none; }
   .podgladane #chmurki { z-index: 2; }
+  .brzeg { --lapie: calc(6px / (var(--skala, 1) * var(--zoom, 1))); --gleb: calc(9px / (var(--skala, 1) * var(--zoom, 1))); position: absolute; inset: calc(-2px - var(--lapie)); touch-action: none;
+    clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--gleb) var(--gleb), calc(100% - var(--gleb)) var(--gleb), calc(100% - var(--gleb)) calc(100% - var(--gleb)), var(--gleb) calc(100% - var(--gleb)), var(--gleb) var(--gleb)); }
+  .skaluje #plansza, .skaluje #plansza * { cursor: var(--kursor) !important; }
   .chmurka.zrodlo { box-shadow: 0 0 0 4px #38bdf8; }
   .gorka { display: flex; align-items: center; gap: 2px; padding: 1px 4px 1px 10px; background: var(--naglowek); border-radius: 14px 14px 0 0; }
   .nazwa, .opis { width: 100%; background: transparent; border: 0; outline: 0; padding: 0; border-radius: 4px; }
@@ -84,7 +88,7 @@
   .kropka::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--kolor); }
   .kolorki { position: absolute; right: -6px; top: 26px; z-index: 6; display: none; grid-template-columns: repeat(6, auto); gap: 2px; padding: 4px; background: var(--karta);
              border: 1px solid var(--brzeg); border-radius: 12px; box-shadow: 0 8px 20px rgba(0,0,0,.2); }
-  .paleta.otwarta .kolorki { display: grid; }
+  .paleta.otwarta .kolorki { display: grid; } .chmurka .kolorki { transform: scale(calc(1 / var(--skala, 1))); transform-origin: 100% 0; }
   .wlasny { cursor: pointer; position: relative; } .wlasny::before { background: conic-gradient(#ef4444, #eab308, #22c55e, #06b6d4, #6366f1, #ec4899, #ef4444); width: 18px; height: 18px; }
   .wlasny input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
   .wybor-koloru #chmurki { z-index: 2; }
@@ -107,7 +111,7 @@
   .uchwyt { position: absolute; bottom: -14px; left: 50%; margin-left: -14px; width: 28px; height: 28px; border-radius: 50%; background: #0ea5e9; color: #fff;
             display: flex; align-items: center; justify-content: center; cursor: crosshair; opacity: 0; box-shadow: 0 2px 6px rgba(0,0,0,.25); touch-action: none; }
   .chmurka:hover .uchwyt { opacity: 1; }
-  @media (hover: none) { .uchwyt, .foto button { opacity: 1; } .kropka, .usun, .dodaj-foto, .zwin { width: 32px; height: 32px; } }
+  @media (hover: none) { .brzeg { --lapie: calc(12px / (var(--skala, 1) * var(--zoom, 1))); --gleb: calc(16px / (var(--skala, 1) * var(--zoom, 1))); } .uchwyt, .foto button { opacity: 1; } .kropka, .usun, .dodaj-foto, .zwin { width: 32px; height: 32px; } }
 
   #podglad { position: fixed; inset: 0; z-index: 50; background: rgba(2,6,23,.88); display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
   #podglad img { max-width: 96vw; max-height: 94vh; object-fit: contain; }
@@ -400,7 +404,7 @@ function ukryjDymek() { $('dymek').hidden = true; }
 
 /* ---------- rysowanie ---------- */
 const obserwator = new ResizeObserver(wpisy => {
-  for (const w of wpisy) { const id = w.target.dataset.id; if (karty.has(id) && id !== podgladane) { rozmiary.set(id, { w: w.target.offsetWidth, h: w.target.offsetHeight }); } }
+  for (const w of wpisy) { const id = w.target.dataset.id; if (karty.has(id) && id !== podgladane) zmierz(id); }
   linieWszystkie();
 });
 function zrob(tag, klasa, html) { const e = document.createElement(tag); if (klasa) e.className = klasa; if (html) e.innerHTML = html; return e; }
@@ -414,12 +418,15 @@ function nowaKarta(n) {
       <div class="paleta druga"><button class="kropka grupowa" data-co="paleta" title="Grupa: klocki z tym samym kolorem, które stoją blisko siebie, dostaną wspólne tło" aria-label="Wybierz kolor grupy"></button><div class="kolorki"></div></div>
       <button class="usun" data-co="usun" title="Usuń chmurkę" aria-label="Usuń chmurkę">${ik('x')}</button></div>
     <div class="srodek"><textarea class="opis" rows="1" placeholder="Opis..." aria-label="Opis"></textarea><div class="zdjecia"></div></div>
+    <div class="brzeg" title="Złap i przeciągnij, aby zmienić rozmiar"></div>
     <div class="uchwyt" title="Przeciągnij, aby połączyć">${ik('krzyz')}</div>`);
   e.dataset.id = n.id;
   karty.set(n.id, e); chmurki.append(e); obserwator.observe(e);
   return e;
 }
-const ustawMiejsce = n => { karty.get(n.id).style.transform = `translate(${n.x}px, ${n.y}px)`; };
+const SKALA_MIN = 0.2, SKALA_MAX = 6, skala = n => n.skala || 1;   // klocek ze wszystkim w srodku: 1 = zwykly rozmiar
+const ustawMiejsce = n => { const e = karty.get(n.id); e.style.transform = `translate(${n.x}px, ${n.y}px) scale(${skala(n)})`; e.style.setProperty('--skala', skala(n)); };
+const zmierz = id => { const e = karty.get(id), s = skala(chmurka(id)); rozmiary.set(id, { w: e.offsetWidth * s, h: e.offsetHeight * s }); };
 /* Okienko ma rozmiar tekstu: szerokosc wedlug nazwy i najdluzszej linii opisu (do granicy), potem rosnie w dol. */
 const NAJSZERSZE = 340, SZEROKOSC_MALEGO = 280, DWIE_LINIE = 40, ZE_ZDJECIEM = 240, IKONKA = matchMedia('(hover: none)').matches ? 32 : 26, miarka = document.createElement('canvas').getContext('2d');
 let podgladane = null;   // zmniejszone okienko, ktore na chwile pokazuje caly tekst
@@ -442,13 +449,13 @@ function podejrzyj(id) {   // sznureczki sie wtedy nie ruszaja, okienko wychodzi
   const stare = podgladane; podgladane = id; document.body.classList.toggle('podgladane', !!id);
   for (const i of [stare, id]) { const n = i && chmurka(i), e = n && karty.get(i); if (e) dopasujRozmiar(e, n); }
   if (id) naWierzch(id);
-  if (stare && karty.has(stare)) { const e = karty.get(stare); rozmiary.set(stare, { w: e.offsetWidth, h: e.offsetHeight }); linieWszystkie(); }
+  if (stare && karty.has(stare)) { zmierz(stare); linieWszystkie(); }
 }
 /* Grupa = drugi kolor okienka. Okienka z tym samym kolorem grupy, ktore stoja blisko siebie, maja wspolne obłe tlo. */
 const BLISKO = 160, ZAPAS_TLA = 12, KATOW = 72, LAGODNOSC = 9;
 function pokazGrupe(e, k) { const g = e.querySelector('.grupowa'); g.classList.toggle('jest', !!k); if (k) g.style.setProperty('--grupa', kolor(k)); }
-function obleTlo(r) {   // miekki, wypukly ksztalt wokol okienek: zaokraglony we wszystkich kierunkach i odsuniety tak, zeby wszystko bylo w srodku
-  const x1 = Math.min(...r.map(p => p.x)), x2 = Math.max(...r.map(p => p.x + p.w)), y1 = Math.min(...r.map(p => p.y)), y2 = Math.max(...r.map(p => p.y + p.h)), sx = (x1 + x2) / 2, sy = (y1 + y2) / 2, Z = ZAPAS_TLA;
+function obleTlo(r, sk = 1) {   // miekki, wypukly ksztalt wokol okienek: zaokraglony we wszystkich kierunkach i odsuniety tak, zeby wszystko bylo w srodku
+  const x1 = Math.min(...r.map(p => p.x)), x2 = Math.max(...r.map(p => p.x + p.w)), y1 = Math.min(...r.map(p => p.y)), y2 = Math.max(...r.map(p => p.y + p.h)), sx = (x1 + x2) / 2, sy = (y1 + y2) / 2, Z = ZAPAS_TLA * sk;
   const proporcja = (x2 - x1 + 2 * Z) / (y2 - y1 + 2 * Z), kx = proporcja < 1 ? 1 / Math.sqrt(proporcja) : 1, ky = proporcja > 1 ? Math.sqrt(proporcja) : 1;   // dlugi rzad liczony jak mniej dlugi, zeby jajko nie bylo grube
   const rogi = r.flatMap(p => [[p.x - Z, p.y - Z], [p.x + p.w + Z, p.y - Z], [p.x - Z, p.y + p.h + Z], [p.x + p.w + Z, p.y + p.h + Z]]).map(q => [(q[0] - sx) * kx, (q[1] - sy) * ky]);
   const krok = 2 * Math.PI / KATOW, zasieg = Array.from({ length: KATOW }, (_, i) => { const c = Math.cos(i * krok), s = Math.sin(i * krok); return Math.max(...rogi.map(q => q[0] * c + q[1] * s)); });
@@ -460,10 +467,10 @@ function obleTlo(r) {   // miekki, wypukly ksztalt wokol okienek: zaokraglony we
 }
 function grupy() {   // okienka z tym samym kolorem grupy, ktore stoja blisko siebie (co najmniej dwa)
   const wolne = mapa.nodes.map(n => ({ n, k: n.grupa, r: n.grupa && prostokat(n.id) })).filter(o => o.r).reverse(), wynik = [];
-  const obok = (a, b) => Math.hypot(Math.max(0, b.x - a.x - a.w, a.x - b.x - b.w), Math.max(0, b.y - a.y - a.h, a.y - b.y - b.h)) <= BLISKO;
+  const obok = (a, b, sk) => Math.hypot(Math.max(0, b.x - a.x - a.w, a.x - b.x - b.w), Math.max(0, b.y - a.y - a.h, a.y - b.y - b.h)) <= BLISKO * sk + 2;
   while (wolne.length) {
     const razem = [wolne.pop()];
-    for (const o of razem) for (let i = wolne.length - 1; i >= 0; i--) if (wolne[i].k === o.k && obok(o.r, wolne[i].r)) razem.push(...wolne.splice(i, 1));
+    for (const o of razem) for (let i = wolne.length - 1; i >= 0; i--) if (wolne[i].k === o.k && obok(o.r, wolne[i].r, Math.max(skala(o.n), skala(wolne[i].n)))) razem.push(...wolne.splice(i, 1));
     if (razem.length > 1) wynik.push(razem);
   }
   return wynik;
@@ -477,11 +484,18 @@ const uzgodnijNazwy = () => { for (const g of grupy()) { const ile = ileNazw(g);
 /* Nazwa sama szuka wolnego miejsca w tle: poziomo albo pionowo, jak najwieksza, nie na okienkach i w miare nie na sznureczkach.
    Gdy miejsca nie ma, tlo rosnie z tej strony, z ktorej wystarczy najmniej. */
 const LITERY = [[24, 0], [20, 25], [17, 60], [14, 110]], ODSTEP = 6;   // wielkosc napisu i kara za mniejsza
-function miejsceNazwy(t, r, nazwa) {
+const skalaGrupy = g => Math.exp(g.reduce((a, { n }) => a + Math.log(skala(n)), 0) / g.length);
+function miejsceNazwy(t0, r, nazwa, sk) {   // liczone tak, jakby grupa miala zwykly rozmiar, wynik wraca do skali grupy
+  const m = o => ({ x: o.x / sk, y: o.y / sk, w: o.w / sk, h: o.h / sk }), okna = mapa.nodes.map(n => prostokat(n.id)).filter(Boolean).map(m);
+  const t = { x1: t0.x1 / sk, x2: t0.x2 / sk, y1: t0.y1 / sk, y2: t0.y2 / sk, p: t0.p.map(q => [q[0] / sk, q[1] / sk]) };
+  const w = szukajMiejsca(t, nazwa, okna, sk), wynik = { x: w.x * sk, y: w.y * sk, w: w.w * sk, h: w.h * sk, wielkosc: w.wielkosc * sk, pion: w.pion };
+  return { t: w.poza ? obleTlo([...r, wynik], sk) : t0, ...wynik };
+}
+function szukajMiejsca(t, nazwa, okna, sk) {
   miarka.font = '700 100px ' + getComputedStyle(document.body).fontFamily; const szer = miarka.measureText(nazwa).width / 100, sx = (t.x1 + t.x2) / 2, sy = (t.y1 + t.y2) / 2;
   const px = t.p.map(q => q[0]), py = t.p.map(q => q[1]), X1 = Math.min(...px), Y1 = Math.min(...py), Y2 = Math.max(...py), X2 = Math.max(...px);
   const nachodzi = (a, x, y, w, h, m) => x < a.x + a.w + m && x + w > a.x - m && y < a.y + a.h + m && y + h > a.y - m;
-  const okienka = mapa.nodes.map(n => prostokat(n.id)).filter(a => a && nachodzi(a, X1, Y1, X2 - X1, Y2 - Y1, ODSTEP)), nici = [...linie.values()].map(l => l.punkty).filter(n => n && trafia(n, { x: X1, y: Y1, w: X2 - X1, h: Y2 - Y1 }, 2));
+  const okienka = okna.filter(a => nachodzi(a, X1, Y1, X2 - X1, Y2 - Y1, ODSTEP)), nici = [...linie.values()].filter(l => l.punkty).map(l => sk === 1 ? l.punkty : l.punkty.map(q => [q[0] / sk, q[1] / sk])).filter(n => trafia(n, { x: X1, y: Y1, w: X2 - X1, h: Y2 - Y1 }, 2));
   const wiersze = new Map(), wiersz = y => { y = Math.round(y * 2) / 2; if (!wiersze.has(y)) wiersze.set(y, liczWiersz(y)); return wiersze.get(y); };   // od jakiego do jakiego x siega tlo na tej wysokosci
   const liczWiersz = y => { let a = Infinity, b = -Infinity; t.p.forEach((p, i) => { const q = t.p[(i + 1) % t.p.length]; if ((p[1] <= y) === (q[1] <= y)) return; const x = p[0] + (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1]); a = Math.min(a, x); b = Math.max(b, x); }); return [a + ODSTEP, b - ODSTEP]; };
   const wolne = (x, y, w, h) => { const a = wiersz(y - 3), b = wiersz(y + h + 3); return x >= Math.max(a[0], b[0]) && x + w <= Math.min(a[1], b[1]) && !okienka.some(o => nachodzi(o, x, y, w, h, ODSTEP)); };
@@ -515,25 +529,24 @@ function miejsceNazwy(t, r, nazwa) {
   if (naj) {   // na srodku wolnego paska, nie przy samym brzegu
     const luz = z => { let i = 0; while (i < 40 && wolne(naj.x + (naj.pion ? z * (i + 2) : 0), naj.y + (naj.pion ? 0 : z * (i + 2)), naj.w, naj.h)) i += 2; return i; };
     const o = (luz(1) - luz(-1)) / 2; if (naj.pion) naj.x += o; else naj.y += o;
-    return { t, ...naj };
+    return naj;
   }
-  const W = 17, dl = W * szer + 6, gr = W * 1.25, m = ODSTEP + 4, reszta = mapa.nodes.map(n => prostokat(n.id)).filter(Boolean);
+  const W = 17, dl = W * szer + 6, gr = W * 1.25, m = ODSTEP + 4;
   const miejsca = [[sx - dl / 2, t.y1 - m - gr, dl, gr, false], [sx - dl / 2, t.y2 + m, dl, gr, false], [t.x1 - m - gr, sy - dl / 2, gr, dl, true], [t.x2 + m, sy - dl / 2, gr, dl, true]].map(([x, y, w, h, pion], i) =>
-    ({ x, y, w, h, pion, wielkosc: W, koszt: (Math.max(t.x2, x + w) - Math.min(t.x1, x)) * (Math.max(t.y2, y + h) - Math.min(t.y1, y)) * (1 + i / 50) + 1e6 * reszta.filter(o => nachodzi(o, x, y, w, h, 2)).length }));
-  const n = miejsca.sort((a, b) => a.koszt - b.koszt)[0];
-  return { t: obleTlo([...r, n]), ...n };
+    ({ x, y, w, h, pion, wielkosc: W, koszt: (Math.max(t.x2, x + w) - Math.min(t.x1, x)) * (Math.max(t.y2, y + h) - Math.min(t.y1, y)) * (1 + i / 50) + 1e6 * okna.filter(o => nachodzi(o, x, y, w, h, 2)).length }));
+  return { ...miejsca.sort((a, b) => a.koszt - b.koszt)[0], poza: true };
 }
 let tla = [], tlaZapas = new Map(), nazywana = null;   // nazywana = okienka grupy, ktorej nazwe wlasnie wpisujesz
 const taGrupa = g => nazywana && g.some(o => nazywana.includes(o.n.id));
 function rysujTla(odNowa) {   // odNowa = sznureczki tez sie zmienily; w czasie przesuwania liczone sa tylko grupy, ktorych to dotyczy
   tla = grupy(); const zapas = new Map(), wszystkie = mapa.nodes.map(n => prostokat(n.id)).filter(Boolean);
   const t = $('tla'); while (t.children.length > tla.length) t.lastChild.remove();
-  while (t.children.length < tla.length) { const g = SVG('g'), n = SVG('title'); n.textContent = 'Kliknij, aby nazwać grupę. Złap i przeciągnij, aby przesunąć całą.'; g.append(n, SVG('path'), SVG('text')); t.append(g); }
+  while (t.children.length < tla.length) { const g = SVG('g'), n = SVG('title'); n.textContent = 'Kliknij, aby nazwać grupę. Złap i przeciągnij, aby przesunąć całą. Za krawędź zmienisz jej rozmiar.'; g.append(n, SVG('path'), SVG('text'), SVG('path')); g.children[1].setAttribute('class', 'ksztalt'); g.lastChild.setAttribute('class', 'krawedz'); t.append(g); }
   tla.forEach((g, i) => {
-    const r = g.map(o => o.r), nazwa = taGrupa(g) ? $('nazwa-grupy').value.trim() || $('nazwa-grupy').placeholder : nazwaGrupy(g), zarys = obleTlo(r);
-    const klucz = JSON.stringify([nazwa, r, nazwa && wszystkie.filter(o => o.x < zarys.x2 + 90 && o.x + o.w > zarys.x1 - 90 && o.y < zarys.y2 + 90 && o.y + o.h > zarys.y1 - 90)]);
-    const w = (!odNowa && tlaZapas.get(klucz)) || (nazwa ? miejsceNazwy(zarys, r, nazwa) : { t: zarys }); zapas.set(klucz, w); g.miejsce = w;
-    const e = t.children[i], [, ksztalt, napis] = e.children; e.dataset.tlo = i; e.style.setProperty('--kolor', kolor(g[0].k)); ksztalt.setAttribute('d', w.t.d);
+    const r = g.map(o => o.r), nazwa = taGrupa(g) ? $('nazwa-grupy').value.trim() || $('nazwa-grupy').placeholder : nazwaGrupy(g), sk = skalaGrupy(g), zarys = obleTlo(r, sk);
+    const klucz = JSON.stringify([nazwa, sk, r, nazwa && wszystkie.filter(o => o.x < zarys.x2 + 90 && o.x + o.w > zarys.x1 - 90 && o.y < zarys.y2 + 90 && o.y + o.h > zarys.y1 - 90)]);
+    const w = (!odNowa && tlaZapas.get(klucz)) || (nazwa ? miejsceNazwy(zarys, r, nazwa, sk) : { t: zarys }); zapas.set(klucz, w); g.miejsce = w;
+    const e = t.children[i], [, ksztalt, napis, krawedz] = e.children; e.dataset.tlo = i; e.style.setProperty('--kolor', kolor(g[0].k)); ksztalt.setAttribute('d', w.t.d); krawedz.setAttribute('d', w.t.d);
     napis.textContent = taGrupa(g) ? '' : nazwa; if (!nazwa) return;
     const x = w.x + w.w / 2, y = w.y + w.h / 2; napis.setAttribute('x', x); napis.setAttribute('y', y); napis.style.fontSize = w.wielkosc + 'px';
     if (w.pion) napis.setAttribute('transform', `rotate(-90 ${x} ${y})`); else napis.removeAttribute('transform');
@@ -575,7 +588,7 @@ function rysuj() {
       });
     }
   }
-  for (const n of mapa.nodes) { const e = karty.get(n.id); if (n.id !== podgladane) rozmiary.set(n.id, { w: e.offsetWidth, h: e.offsetHeight }); }
+  for (const n of mapa.nodes) if (n.id !== podgladane) zmierz(n.id);
   linieWszystkie(); guzikiCofania();
 }
 const prostokat = id => { const n = chmurka(id), r = rozmiary.get(id); return n && r ? { x: n.x, y: n.y, w: r.w, h: r.h } : null; };
@@ -731,6 +744,7 @@ function usunLinie(id) { zmien(() => { mapa.connections = mapa.connections.filte
 /* ---------- widok ---------- */
 let zegarWidoku;
 function ustawWidok() {
+  swiat.style.setProperty('--zoom', widok.zoom);
   swiat.style.transform = `translate(${widok.x}px, ${widok.y}px) scale(${widok.zoom})`;
   plansza.style.backgroundPosition = `${widok.x}px ${widok.y}px`;
   $('procent').textContent = Math.round(widok.zoom * 100) + '%';
@@ -871,9 +885,25 @@ function rysujDrut(x, y) {
   const r = prostokat(gest.id), m = naMape(x, y);
   drut.setAttribute('d', `M${r.x + r.w / 2} ${r.y + r.h} L${m.x} ${m.y}`); drut.removeAttribute('hidden');
 }
+/* Zmiana rozmiaru: klocek trzyma sie przeciwleglej krawedzi, grupa przeciwleglego konca tla. Mnoznik = ile razy dalej od tego miejsca jest mysz. */
+const KURSORY = ['ew-resize', 'nwse-resize', 'ns-resize', 'nesw-resize'], kursorKata = (x, y) => KURSORY[Math.round(Math.atan2(y, x) / (Math.PI / 4) + 8) % 4];
+function stronyKlocka(k, x, y) {   // ktora krawedz albo rog: -1, 0, 1 w poziomie i w pionie
+  const r = k.getBoundingClientRect(), zx = Math.min(12, r.width / 3), zy = Math.min(12, r.height / 3);
+  return [x > r.right - zx ? 1 : x < r.left + zx ? -1 : 0, y > r.bottom - zy ? 1 : y < r.top + zy ? -1 : 0];
+}
+function zacznijSkale(g, okienka, ax, ay, vx, vy, kursor) {   // ax, ay = miejsce, ktore stoi; vx, vy = od niego do zlapanego punktu
+  document.body.style.setProperty('--kursor', kursor); const s = okienka.map(skala);
+  gest = { ...g, typ: 'skala', ax, ay, vx, vy, min: SKALA_MIN / Math.min(...s), max: SKALA_MAX / Math.max(...s), razem: okienka.map((n, i) => ({ id: n.id, ox: n.x, oy: n.y, os: s[i] })) };
+}
+plansza.addEventListener('pointerover', kursorKrawedzi); plansza.addEventListener('pointermove', kursorKrawedzi);
+function kursorKrawedzi(e) {
+  const t = e.target; if (gest || e.pointerType !== 'mouse' || !t.matches?.('.brzeg, .krawedz')) return;
+  if (t.matches('.brzeg')) t.style.cursor = kursorKata(...stronyKlocka(t.parentElement, e.clientX, e.clientY));
+  else { const r = t.getBoundingClientRect(); t.style.cursor = kursorKata(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2); }
+}
 function koniecGestu() {
-  if (gest?.razem && gest.ruch) { for (const { id } of gest.razem) { const n = chmurka(id); n.x = Math.round(n.x); n.y = Math.round(n.y); } uzgodnijNazwy(); if (migawka() !== gest.przed) { zapamietaj(gest.przed); rysuj(); zapisz(); } }
-  drut.setAttribute('hidden', ''); document.body.classList.remove('ciagnie'); gest = null;
+  if (gest?.razem && gest.ruch) { for (const { id } of gest.razem) { const n = chmurka(id), d = gest.typ === 'skala' ? 10 : 1; n.x = Math.round(n.x * d) / d; n.y = Math.round(n.y * d) / d; } uzgodnijNazwy(); if (migawka() !== gest.przed) { zapamietaj(gest.przed); rysuj(); zapisz(); } }
+  drut.setAttribute('hidden', ''); document.body.classList.remove('ciagnie', 'skaluje'); gest = null;
 }
 plansza.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -892,18 +922,27 @@ plansza.addEventListener('pointerdown', e => {
     if (t.closest('#pasek-linii, .lapka, #nazwa-grupy')) return;
     document.activeElement?.blur?.();
     const tlo = !laczenie.tryb && tla[t.closest('[data-tlo]')?.dataset.tlo];   // za tlo przesuwa sie cala grupa, za puste miejsce mapa
+    if (tlo && t.matches('.krawedz')) {
+      const p = naMape(e.clientX, e.clientY), { p: brzeg } = tlo.miejsce.t, xs = brzeg.map(q => q[0]), ys = brzeg.map(q => q[1]), sx = (Math.min(...xs) + Math.max(...xs)) / 2, sy = (Math.min(...ys) + Math.max(...ys)) / 2;
+      return zacznijSkale({ ...g, tlo: true }, tlo.map(o => o.n), 2 * sx - p.x, 2 * sy - p.y, 2 * (p.x - sx), 2 * (p.y - sy), kursorKata(p.x - sx, p.y - sy));
+    }
     gest = tlo ? { ...g, typ: 'grupa', razem: tlo.map(({ n }) => ({ id: n.id, ox: n.x, oy: n.y })) } : { ...g, typ: 'widok', ox: widok.x, oy: widok.y }; return;
   }
   const id = k.dataset.id, n = chmurka(id);
   if (laczenie.tryb) { blokujKlik = true; e.preventDefault(); wskazDoPolaczenia(id); return; }
   naWierzch(id);
+  if (t.matches('.brzeg')) {
+    document.activeElement?.blur?.();
+    const r = prostokat(id), [a, b] = stronyKlocka(k, e.clientX, e.clientY);
+    return zacznijSkale(g, [n], a < 0 ? r.x + r.w : r.x, b < 0 ? r.y + r.h : r.y, a * r.w, b * r.h, kursorKata(a, b));
+  }
   const pole = t.closest('.nazwa, .opis'), pisze = pole && pole === document.activeElement && e.pointerType === 'mouse';
   if (t.closest('.uchwyt') || (e.shiftKey && !pisze && !t.closest('button, label'))) { gest = { ...g, typ: 'drut', id }; rysujDrut(e.clientX, e.clientY); return; }
   if (t.closest('button, label') || pisze) return;
   gest = { ...g, typ: 'karta', id, razem: [{ id, ox: n.x, oy: n.y }] };
 });
 // w trybie laczenia i przy ciagnieciu linii klikniecie nie wchodzi do pol tekstowych
-plansza.addEventListener('mousedown', e => { if (blokujKlik || gest?.typ === 'drut' || gest?.typ === 'widok' || gest?.typ === 'grupa') e.preventDefault(); });
+plansza.addEventListener('mousedown', e => { if (blokujKlik || gest?.typ === 'drut' || gest?.typ === 'widok' || gest?.typ === 'grupa' || gest?.typ === 'skala') e.preventDefault(); });
 plansza.addEventListener('click', e => { if (blokujKlik) { e.preventDefault(); e.stopPropagation(); } }, true);
 addEventListener('pointermove', e => {
   if (!palce.has(e.pointerId)) return;
@@ -920,11 +959,17 @@ addEventListener('pointermove', e => {
   const dx = e.clientX - gest.sx, dy = e.clientY - gest.sy;
   if (!gest.ruch) {
     if (Math.hypot(dx, dy) < PROG_RUCHU) return;
-    gest.ruch = true; blokujKlik = true; document.body.classList.add('ciagnie');
+    gest.ruch = true; blokujKlik = true; document.body.classList.add(gest.typ === 'skala' ? 'skaluje' : 'ciagnie');
     if (gest.razem) { document.activeElement?.blur?.(); getSelection()?.removeAllRanges(); gest.przed = migawka(); }
   }
   if (gest.typ === 'widok') { widok.x = gest.ox + dx; widok.y = gest.oy + dy; ustawWidok(); return; }
-  for (const { id, ox, oy } of gest.razem) { const n = chmurka(id); n.x = ox + dx / widok.zoom; n.y = oy + dy / widok.zoom; ustawMiejsce(n); }
+  if (gest.typ === 'skala') {
+    const { ax, ay, vx, vy } = gest, k = Math.min(gest.max, Math.max(gest.min, 1 + (dx * vx + dy * vy) / widok.zoom / (vx * vx + vy * vy || 1)));
+    for (const { id, ox, oy, os } of gest.razem) {
+      const n = chmurka(id), s = Math.round(os * k * 1000) / 1000; n.x = ax + (ox - ax) * k; n.y = ay + (oy - ay) * k; if (s === 1) delete n.skala; else n.skala = s;
+      ustawMiejsce(n); zmierz(id);
+    }
+  } else for (const { id, ox, oy } of gest.razem) { const n = chmurka(id); n.x = ox + dx / widok.zoom; n.y = oy + dy / widok.zoom; ustawMiejsce(n); }
   linieObok(...gest.razem.map(o => o.id)); rysujTla();
 });
 function pusc(e, przerwane) {
@@ -935,14 +980,15 @@ function pusc(e, przerwane) {
   if (przerwane) return;
   if (g.typ === 'karta' && !g.ruch && karty.get(g.id)?.classList.contains('mala')) podejrzyj(g.id);   // klikniecie w zmniejszone = caly tekst
   if (g.typ === 'drut') { const cel = document.elementFromPoint(e.clientX, e.clientY)?.closest('.chmurka'); if (cel) polacz(g.id, cel.dataset.id); blokujKlik = true; }
-  if ((g.typ === 'widok' || g.typ === 'grupa') && !g.ruch) {   // dwa szybkie klikniecia (albo dotkniecia) = nowa chmurka
+  const naTle = g.typ === 'grupa' || g.tlo;
+  if ((g.typ === 'widok' || naTle) && !g.ruch) {   // dwa szybkie klikniecia (albo dotkniecia) = nowa chmurka
     const teraz = e.timeStamp;
     if (ostatniTap && teraz - ostatniTap.t < 400 && Math.hypot(e.clientX - ostatniTap.x, e.clientY - ostatniTap.y) < 30) {
       ostatniTap = null; const m = naMape(e.clientX, e.clientY), dotyk = e.pointerType !== 'mouse';
       setTimeout(() => dodajChmurke(m.x - 50, m.y - 14), dotyk ? 30 : 0);
     } else {
       ostatniTap = { t: teraz, x: e.clientX, y: e.clientY };
-      if (g.typ === 'grupa') setTimeout(() => nazwijGrupe(tla.findIndex(o => o.some(({ n }) => n.id === g.razem[0].id))), e.pointerType !== 'mouse' ? 30 : 0);   // klikniecie w tlo grupy = nazwa
+      if (naTle) setTimeout(() => nazwijGrupe(tla.findIndex(o => o.some(({ n }) => n.id === g.razem[0].id))), e.pointerType !== 'mouse' ? 30 : 0);   // klikniecie w tlo grupy = nazwa
     }
   } else ostatniTap = null;
 }
@@ -1009,7 +1055,7 @@ $('plik').onchange = async e => {
         if (typeof o !== 'string' || !o.startsWith('data:image/')) { zle++; continue; }
         try { const nr = nowyId('foto'); foto.set(nr, await zmniejsz(o)); images.push(nr); } catch { zle++; }
       }
-      nowa.nodes.push({ id, title: tekst(n.title), description: tekst(n.description), color: Object.hasOwn(KOLORY, n.color) || wlasnyKolor(n.color) ? n.color : 'sky', x: liczba(n.x), y: liczba(n.y), images, ...(n.zwiniete === true ? { zwiniete: true } : {}), ...(Object.hasOwn(KOLORY, n.grupa) || wlasnyKolor(n.grupa) ? { grupa: n.grupa, ...(n.nazwaGrupy ? { nazwaGrupy: tekst(n.nazwaGrupy).slice(0, 60) } : {}) } : {}) });
+      nowa.nodes.push({ id, title: tekst(n.title), description: tekst(n.description), color: Object.hasOwn(KOLORY, n.color) || wlasnyKolor(n.color) ? n.color : 'sky', x: liczba(n.x), y: liczba(n.y), images, ...(n.zwiniete === true ? { zwiniete: true } : {}), ...(liczba(n.skala) > 0 && +n.skala !== 1 ? { skala: Math.min(SKALA_MAX, Math.max(SKALA_MIN, +n.skala)) } : {}), ...(Object.hasOwn(KOLORY, n.grupa) || wlasnyKolor(n.grupa) ? { grupa: n.grupa, ...(n.nazwaGrupy ? { nazwaGrupy: tekst(n.nazwaGrupy).slice(0, 60) } : {}) } : {}) });
     }
     for (const c of d.connections) if (sa.has(c.from) && sa.has(c.to) && c.from !== c.to) nowa.connections.push({ id: nowyId('linia'), from: c.from, to: c.to, ...(Object.hasOwn(KOLORY, c.color) || wlasnyKolor(c.color) ? { color: c.color } : {}) });
   } catch { dymek('To nie jest plik mapy myśli.'); return; }
