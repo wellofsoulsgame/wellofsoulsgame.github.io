@@ -54,11 +54,11 @@
   #linie { z-index: 1; pointer-events: none; }
   #chmurki { position: relative; z-index: 0; isolation: isolate; }
   #linie .widoczna { fill: none; stroke: var(--linia); stroke-width: 2.5; stroke-linejoin: round; }
-  #linie .widoczna.nad, #linie .widoczna.wybrana { stroke: #ef4444; }
+  #linie .widoczna.nad { stroke-width: 4; } #linie .widoczna.wybrana { stroke-width: 5; }
   .lapka { fill: none; stroke: transparent; stroke-width: 18; pointer-events: stroke; cursor: pointer; }
   #drut { fill: none; stroke: #38bdf8; stroke-width: 3; stroke-dasharray: 6 6; pointer-events: none; }
-  #usun-linie { position: absolute; z-index: 5; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: #ef4444; color: #fff;
-                display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+  #pasek-linii { position: absolute; z-index: 5; transform: translate(-50%, -50%); display: flex; align-items: center; padding: 1px 4px; background: var(--karta); border: 1px solid var(--brzeg); border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+  #pasek-linii .kolorki { right: auto; left: -4px; top: 32px; }
   [hidden] { display: none !important; }
 
   .chmurka { position: absolute; left: 0; top: 0; background: var(--karta); border: 2px solid var(--kolor); border-radius: 16px;
@@ -154,7 +154,10 @@
       <g id="grupa-linii"></g>
       <path id="drut" hidden></path>
     </svg>
-    <button id="usun-linie" title="Usuń połączenie" aria-label="Usuń połączenie" data-ik="x" hidden></button>
+    <div id="pasek-linii" hidden>
+      <div class="paleta"><button class="kropka" data-co="paleta" title="Kolor sznureczka" aria-label="Zmień kolor sznureczka"></button><div class="kolorki"></div></div>
+      <button id="usun-linie" class="usun" title="Usuń połączenie" aria-label="Usuń połączenie" data-ik="x"></button>
+    </div>
   </div>
 </main>
 
@@ -201,7 +204,7 @@ const KOLORY = { sky: ['#0ea5e9', 'niebieski'], emerald: ['#10b981', 'zielony'],
 const wlasnyKolor = k => /^#[0-9a-f]{6}$/i.test(k), kolor = k => KOLORY[k]?.[0] || (wlasnyKolor(k) ? k : KOLORY.sky[0]);   // w chmurce: nazwa z listy albo wlasny, np. #a1b2c3
 function paletaKolorow(n) {   // 10 gotowych, wlasne juz uzyte na mapie i kolko z pelna paleta
   const guzik = (k, opis) => `<button class="kropka" data-co="kolor" data-kolor="${k}" style="--kolor:${kolor(k)}" title="${opis}" aria-label="Kolor ${opis}"></button>`;
-  const wlasne = [...new Set(mapa.nodes.map(m => m.color).filter(wlasnyKolor))].slice(0, 13);
+  const wlasne = [...new Set([...mapa.nodes, ...mapa.connections].map(m => m.color).filter(wlasnyKolor))].slice(0, 13);
   return Object.entries(KOLORY).map(([k, [, opis]]) => guzik(k, opis)).join('') + wlasne.map(k => guzik(k, 'własny')).join('')
     + `<label class="kropka wlasny" title="Wybierz dowolny kolor"><input type="color" value="${kolor(n.color)}" aria-label="Wybierz dowolny kolor"></label>`;
 }
@@ -562,15 +565,24 @@ function rysunek(t, okienka) {   // droga z rogami zaokraglonymi tak mocno, jak 
 }
 const SVG = t => document.createElementNS('http://www.w3.org/2000/svg', t);
 let numery = new Map();   // ktore z kolei jest okienko, z ktorego wychodzi sznureczek
+function kolorujLinie(l, k) {   // bez koloru = zwykly niebieski; kazdy kolor ma wlasny grot
+  l.widoczna.style.stroke = k || ''; let id = 'grot';
+  if (k) {
+    id = 'grot-' + k.slice(1);
+    if (!$(id)) { const g = $('grot').cloneNode(true); g.id = id; g.firstElementChild.setAttribute('fill', k); $('grot').after(g); }
+  }
+  l.widoczna.setAttribute('marker-end', `url(#${id})`);
+}
 function ustawLinie(c) {
   const a = prostokat(c.from), b = prostokat(c.to), l = linie.get(c.id);
   if (!a || !b || !l) return;
   const inne = mapa.nodes.filter(n => n.id !== c.from && n.id !== c.to).map(n => prostokat(n.id)).filter(Boolean);
   const t = trasa(a, b, inne, numery.get(c.from) || 0);
   l.widoczna.setAttribute('d', t.d); l.lapka.setAttribute('d', t.d); l.punkty = t.punkty; l.omija = t.omija; [l.mx, l.my] = t.srodek;
-  if (wybranaLinia === c.id) { $('usun-linie').style.left = l.mx + 'px'; $('usun-linie').style.top = l.my + 'px'; }
+  if (wybranaLinia === c.id) pasekLinii(l, c);
 }
 let wybranaLinia = null;
+function pasekLinii(l, c) { const u = $('pasek-linii'); u.style.left = l.mx + 'px'; u.style.top = l.my + 'px'; u.style.setProperty('--kolor', c.color ? kolor(c.color) : 'var(--linia)'); }
 function linieWszystkie() {
   const sa = new Set(mapa.connections.map(c => c.id));
   for (const [id, l] of linie) if (!sa.has(id)) { l.widoczna.remove(); l.lapka.remove(); linie.delete(id); if (wybranaLinia === id) wybierzLinie(null); }
@@ -578,12 +590,12 @@ function linieWszystkie() {
   for (const c of mapa.connections) {
     if (!linie.has(c.id)) {
       const widoczna = SVG('path'), lapka = SVG('path');
-      widoczna.setAttribute('class', 'widoczna'); widoczna.setAttribute('marker-end', 'url(#grot)');
+      widoczna.setAttribute('class', 'widoczna');
       lapka.setAttribute('class', 'lapka'); lapka.dataset.linia = c.id;
       lapka.onpointerenter = () => widoczna.classList.add('nad'); lapka.onpointerleave = () => widoczna.classList.remove('nad');
       grupaLinii.append(widoczna); lapki.append(lapka); linie.set(c.id, { widoczna, lapka });
     }
-    ustawLinie(c);
+    ustawLinie(c); kolorujLinie(linie.get(c.id), c.color && kolor(c.color));
   }
 }
 function linieObok(id) {   // w czasie przesuwania: sznureczki tego okienka i te, ktorym weszlo w droge
@@ -592,8 +604,8 @@ function linieObok(id) {   // w czasie przesuwania: sznureczki tego okienka i te
 }
 function wybierzLinie(id) {
   linie.get(wybranaLinia)?.widoczna.classList.remove('wybrana'); wybranaLinia = id;
-  const l = linie.get(id), u = $('usun-linie'); u.hidden = !l;
-  if (l) { l.widoczna.classList.add('wybrana'); u.style.left = l.mx + 'px'; u.style.top = l.my + 'px'; }
+  const l = linie.get(id); $('pasek-linii').hidden = !l; if (!l) return;
+  l.widoczna.classList.add('wybrana'); pasekLinii(l, mapa.connections.find(c => c.id === id));
 }
 function usunLinie(id) { zmien(() => { mapa.connections = mapa.connections.filter(c => c.id !== id); }); dymek('Usunięto połączenie.', true); }
 
@@ -752,10 +764,10 @@ plansza.addEventListener('pointerdown', e => {
   const t = e.target, k = t.closest('.chmurka');
   if (!t.closest('.paleta')) zamknijPalety();
   if (podgladane && k?.dataset.id !== podgladane) podejrzyj(null);
-  if (!t.closest('#usun-linie, .lapka')) wybierzLinie(null);
+  if (!t.closest('#pasek-linii, .lapka')) wybierzLinie(null);
   const g = { pid: e.pointerId, sx: e.clientX, sy: e.clientY, ruch: false };
   if (!k) {
-    if (t.closest('#usun-linie, .lapka')) return;
+    if (t.closest('#pasek-linii, .lapka')) return;
     document.activeElement?.blur?.();
     gest = { ...g, typ: 'widok', ox: widok.x, oy: widok.y }; return;
   }
@@ -813,6 +825,19 @@ addEventListener('pointercancel', e => pusc(e, true));
 lapki.addEventListener('click', e => { const id = e.target.dataset.linia; if (id) wybierzLinie(id); });
 lapki.addEventListener('contextmenu', e => { const id = e.target.dataset.linia; if (id) { e.preventDefault(); usunLinie(id); } });
 $('usun-linie').onclick = () => { if (wybranaLinia) usunLinie(wybranaLinia); };
+{ // kolor zaznaczonego sznureczka
+  const pasek = $('pasek-linii'), c = () => mapa.connections.find(m => m.id === wybranaLinia);
+  const wybierz = k => { zamknijPalety(); if (c()) zmien(() => { c().color = Object.keys(KOLORY).find(i => KOLORY[i][0] === k) || k; }); };
+  pasek.addEventListener('click', e => {
+    const b = e.target.closest('[data-co]'); if (!b || !c()) return;
+    if (b.dataset.co === 'kolor') return wybierz(b.dataset.kolor);
+    const p = b.parentElement, byla = p.classList.contains('otwarta'); zamknijPalety();
+    if (!byla) { p.querySelector('.kolorki').innerHTML = paletaKolorow({ color: c().color || 'sky' }); p.classList.add('otwarta'); }
+  });
+  pasek.addEventListener('input', e => { kolorujLinie(linie.get(wybranaLinia), e.target.value); pasek.style.setProperty('--kolor', e.target.value); });
+  pasek.addEventListener('change', e => wybierz(e.target.value));
+  pasek.addEventListener('focusout', e => { if (e.target.type === 'color' && c()) { kolorujLinie(linie.get(wybranaLinia), c().color && kolor(c().color)); pasekLinii(linie.get(wybranaLinia), c()); } });
+}
 
 /* ---------- guziki i klawisze ---------- */
 $('cofnij').onclick = () => cofaj(histC, histP);
@@ -860,7 +885,7 @@ $('plik').onchange = async e => {
       }
       nowa.nodes.push({ id, title: tekst(n.title), description: tekst(n.description), color: Object.hasOwn(KOLORY, n.color) || wlasnyKolor(n.color) ? n.color : 'sky', x: liczba(n.x), y: liczba(n.y), images, ...(n.zwiniete === true ? { zwiniete: true } : {}) });
     }
-    for (const c of d.connections) if (sa.has(c.from) && sa.has(c.to) && c.from !== c.to) nowa.connections.push({ id: nowyId('linia'), from: c.from, to: c.to });
+    for (const c of d.connections) if (sa.has(c.from) && sa.has(c.to) && c.from !== c.to) nowa.connections.push({ id: nowyId('linia'), from: c.from, to: c.to, ...(Object.hasOwn(KOLORY, c.color) || wlasnyKolor(c.color) ? { color: c.color } : {}) });
   } catch { dymek('To nie jest plik mapy myśli.'); return; }
   if (mapa.nodes.length && !confirm('Wczytanie pliku zastąpi mapę, którą masz teraz na planszy. Wczytać?')) return;
   zmien(() => { mapa = nowa; }); doChmurek(true);
